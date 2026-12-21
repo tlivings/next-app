@@ -1,0 +1,48 @@
+Next iOS Personal Use License
+Version 1.0
+
+Copyright (c) 2026 Trevor Livingston
+
+Scope
+
+This license covers the Next iOS application (the "App"). It covers
+the first-party files in ios/rune/, the ios/NextPreview.xcodeproj/
+project, and the first-party source files, configuration and assets
+under ios/ used to build the NextPreview application target.
+
+The repository's MIT License applies to all other
+first-party files, including the shared core and sync libraries, the
+standalone test targets, Python tools and documentation. Third-party
+materials retain their own licenses.
+
+Personal use
+
+Trevor Livingston grants you a nonexclusive, royalty-free license to
+inspect, copy, modify, compile, sign, install and run the App for your
+own personal use on devices you own or control and in simulators.
+You may also do these things to develop and test contributions to Next.
+
+Source sharing
+
+You may publish source forks and share source changes, including
+contributions to Next, provided you keep this license and all copyright
+notices with the App source and make the App source available only under
+these terms. You may not grant others broader rights to the App.
+
+Distribution
+
+Only Trevor Livingston may submit the App to an app store or distribute
+compiled copies of the App unless he gives prior written permission.
+This restriction applies to original, modified and rebranded versions,
+whether free or paid. It includes the Apple App Store, TestFlight,
+alternative marketplaces and direct sharing of builds with others.
+It does not restrict the personal installations allowed above.
+
+All rights not expressly granted are reserved. This license does not
+limit rights you have independently of it.
+
+Disclaimer
+
+The App is provided as is, without warranties of any kind. To the extent
+permitted by law, the copyright holders and contributors are not liable
+for damages arising from the use of the App.

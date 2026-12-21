@@ -1,0 +1,31 @@
+[package]
+name = "gtd-sync"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[features]
+default = ["host"]
+host = ["dep:qrcode", "gtd-core/agent-host"]
+
+[[bin]]
+name = "gtd-sync"
+required-features = ["host"]
+
+[dependencies]
+gtd-core = { path = "../core", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+snow = "0.10"
+qrcode = { version = "0.14", optional = true, default-features = false, features = ["svg"] }
+ring = "0.17"
+libc = "0.2"
+
+[dev-dependencies]
+rusqlite = "0.41"
+
+[[example]]
+name = "ios_client"
+crate-type = ["staticlib"]
+required-features = ["host"]

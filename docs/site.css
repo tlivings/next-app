@@ -1,0 +1,94 @@
+* { box-sizing: border-box }
+:root { --ink: #112439; --blue: #075aca; --line: #c9d7e5; --paper: #fafbfc }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 18px/1.58 "Avenir Next", "Helvetica Neue", sans-serif;
+  overflow-wrap: anywhere;
+}
+header, footer, section, .hero {
+  width: min(90%, 1160px);
+  margin-inline: auto;
+}
+header, nav, footer { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 28px }
+header { justify-content: space-between; padding: 24px 0 }
+a { color: var(--blue); text-underline-offset: .2em; font-weight: 600 }
+nav a, footer a, .brand, .button { text-decoration: none }
+a:hover, summary:hover { text-decoration: underline }
+:focus-visible { outline: 3px solid #cb4b1c; outline-offset: 5px }
+nav, footer { font-size: 16px }
+header a, footer a { color: var(--ink) }
+.brand { display: flex; align-items: center; gap: 9px; font-size: 28px; letter-spacing: -.05em }
+.intro { text-align: center; padding: clamp(36px, 5vw, 72px) 0 52px }
+h1, h2, h3 { margin: 0; line-height: 1.06; letter-spacing: -.055em }
+h1 { font-size: clamp(54px, 8vw, 112px) }
+em { font-family: Georgia, serif; font-weight: 400; color: var(--blue) }
+.intro p { font-size: clamp(18px, 1.7vw, 23px); max-width: 650px; margin: 22px auto 30px }
+.button { display: inline-block; background: var(--blue); color: var(--paper); border-radius: 30px; padding: 12px 22px; margin-right: 20px }
+.devices {
+  position: relative;
+  padding: 0 12% 6% 2%;
+  isolation: isolate;
+}
+.devices::before {
+  content: "";
+  position: absolute;
+  inset: 18% 0 0;
+  background: #dfedff;
+  box-shadow: 0 0 0 100vmax #dfedff;
+  clip-path: inset(0 -100vmax);
+  z-index: -1;
+}
+img { display: block; max-width: 100%; height: auto }
+.mac, .phone { width: 100%; box-shadow: 0 18px 50px #0e33552b, 0 1px 6px #102d4929 }
+.mac { border-radius: 1.6% / 2.4% }
+.phone { border: clamp(3px, .5vw, 7px) solid #10171f; border-radius: 14% / 7% }
+.devices .phone { position: absolute; width: 21%; right: 1%; bottom: 5% }
+section { padding-block: clamp(54px, 7vw, 104px); border-bottom: 1px solid var(--line) }
+section:not(#tour, #network) { max-width: 780px }
+.pair { display: grid; grid-template-columns: 4fr 6fr; gap: 7%; align-items: center }
+.pair > * { min-width: 0 }
+.reverse { grid-template-columns: 1fr 1fr; margin-top: 100px }
+.phones { display: flex; gap: 6%; padding: 0 5% }
+.phones a { width: 47% }
+.phones a:last-child { margin-top: 10% }
+small { color: var(--blue); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; font-size: 14px }
+h2 { font-size: clamp(36px, 4vw, 58px); margin: 14px 0 26px }
+h3 { font-size: clamp(26px, 3vw, 34px); margin-top: 56px; letter-spacing: -.035em }
+:target { scroll-margin-top: 24px }
+p, li { color: #374d62 }
+ol { padding-left: 1.4em }
+li + li { margin-top: 12px }
+li::marker { color: var(--blue); font-weight: bold }
+code, kbd { font: .88em/1.7 "SFMono-Regular", Consolas, monospace }
+pre { background: var(--ink); color: #e3f1ff; border-radius: 12px; padding: 22px; white-space: pre-wrap }
+details { padding: 16px 0; border-block: 1px solid var(--line) }
+details + details { border-top: 0 }
+blockquote { margin: 26px 0; padding-left: 22px; border-left: 3px solid var(--blue); font: italic 1.26em/1.45 Georgia, serif }
+.invite { display: grid; grid-template-columns: 1.2fr 1fr; gap: 6%; align-items: center; margin: 28px 0 }
+@media (max-width: 650px) {
+  .invite { display: block }
+  .invite img { width: min(100%, 350px); margin: 28px auto }
+  header nav a { font-size: clamp(12px, 3.5vw, 15px) }
+}
+summary { cursor: pointer; color: var(--blue); font-weight: 600 }
+footer { padding: 36px 0 60px }
+footer a:first-child { margin-right: auto }
+@media (max-width: 800px) {
+  .pair { display: flex; flex-direction: column; gap: 40px; align-items: stretch }
+  .reverse { flex-direction: column-reverse; margin-top: 70px }
+  .phones, #network > a { width: min(100%, 460px); margin-inline: auto }
+  nav, footer { gap: 10px 16px; font-size: 15px }
+  header { padding-block: 16px }
+  .devices { padding-left: 0 }
+  .devices .phone { right: 0; width: 23% }
+}
+@media (max-width: 540px) {
+  body { font-size: 16px }
+  header nav { width: 100%; justify-content: space-between; gap: 8px }
+  .button { margin-right: 10px; padding: 11px 15px }
+  .intro { padding: 34px 0 }
+  pre { padding: 16px }
+  footer a:first-child { width: 100% }
+}

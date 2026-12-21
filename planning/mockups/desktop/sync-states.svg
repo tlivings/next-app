@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 68" width="680" height="68" role="img" aria-labelledby="title">
+  <title id="title">Syncing, synced, waiting and failed on a paired Mac</title>
+  <defs>
+    <g id="device">
+      <rect width="158" height="68" rx="12" fill="#313234"/>
+      <circle cx="21" cy="34" r="7"/>
+      <text x="38" y="42" font-family="system-ui, sans-serif" font-size="23" font-weight="500" fill="#c8c9cc">Linux</text>
+    </g>
+  </defs>
+  <use href="#device" fill="#27996b"/>
+  <use href="#device" x="174" fill="#27996b"/>
+  <use href="#device" x="348" fill="#949598"/>
+  <use href="#device" x="522" fill="#27996b"/>
+  <g fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(125 34)" stroke="#57a8ff">
+      <path d="M-13 0A13 13 0 0 1 10-8L12-5M12-13V-5H4M13 0A13 13 0 0 1-10 8L-12 5M-12 13V5H-4"/>
+    </g>
+    <g transform="translate(299 34)" stroke="#4bd6a3">
+      <circle r="13"/><path d="M-6 0l4 4 8-9"/>
+    </g>
+    <g transform="translate(473 34)" stroke="#ffba35">
+      <circle r="13"/><path d="M0-7V0l6 4"/>
+    </g>
+    <g transform="translate(647 34)" stroke="#ff696f">
+      <circle r="13"/><path d="M0-7V1M0 7v-.3"/>
+    </g>
+  </g>
+</svg>

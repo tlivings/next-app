@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Next — Personal tasks and notes for Mac and iPhone</title>
+  <meta name="description" content="Capture tasks offline, pick what to work on and keep the notes. Build Next for Mac and iPhone, pair devices or run a private Linux server.">
+  <link rel="icon" href="app-icon.png">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body id="top">
+<header>
+  <a class="brand" href="#top"><img src="app-icon.png" width="42" height="42" alt="">Next</a>
+  <nav aria-label="Main"><a href="#tour">Tour</a><a href="#setup">Install</a><a href="#linux">Server</a><a href="#agents">MCP &amp; agents</a><a href="https://github.com/tlivings/next-app">GitHub ↗</a></nav>
+</header>
+<main>
+  <div class="hero">
+    <div class="intro">
+      <h1>What’s <em>next?</em></h1>
+      <p>A personal task manager for Mac and iPhone. Pick a few things to work on and keep the notes that will help you pick up where you left off.</p>
+      <a class="button" href="#setup">Build from source ↓</a>
+      <a href="#tour">Take the tour</a>
+    </div>
+    <div class="devices">
+      <a href="workspace.png"><img class="mac" src="workspace.png" width="2200" height="1420" alt="Mac workspace with six tasks grouped by project and notes on measuring a kitchen window"></a>
+      <a href="iphone-next.png"><img class="phone" src="iphone-next.png" width="1206" height="2622" alt="Next on iPhone with a task and tomorrow’s reminder"></a>
+    </div>
+  </div>
+  <section id="tour">
+    <div class="pair">
+      <div>
+        <small>On your Mac</small>
+        <h2>Leave yourself a note.</h2>
+        <p>Press <kbd>⌃⌥⌘N</kbd> while Next is running to capture “Measure the kitchen window”. Press Return to save, or ⌘Return to add it straight to Next.</p>
+        <p>Record the measurements in the task. A month later, search with ⇧⌘F to find them, even if you’ve checked the task off.</p>
+        <a href="https://github.com/tlivings/next-app/blob/main/desktop/README.md">Mac shortcuts and controls →</a>
+      </div>
+      <a href="conversations.png"><img class="mac" loading="lazy" src="conversations.png" alt="The window conversation open in Notes in dark mode"></a>
+    </div>
+    <div class="pair reverse">
+      <div class="phones">
+        <a href="iphone-library.png"><img class="phone" loading="lazy" src="iphone-library.png" alt="iPhone Library with lists, Notes and Review"></a>
+        <a href="iphone-reminders.png"><img class="phone" loading="lazy" src="iphone-reminders.png" alt="Today and tomorrow in the iPhone reminder timeline"></a>
+      </div>
+      <div>
+        <small>On your iPhone</small>
+        <h2>Choose a short list.</h2>
+        <p>Open Review to decide what comes next. Use the plus button for a new task, or hold the app icon and choose Quick Entry to capture a thought without filing it.</p>
+        <p>Set a reminder to bring a task back on a particular day. By default, idle tasks leave Next after three days and move to Maybe Later after fourteen. A pending reminder protects them from shelving.</p>
+        <a href="https://github.com/tlivings/next-app/blob/main/ios/README.md">Explore the iPhone preview →</a>
+      </div>
+    </div>
+  </section>
+  <section id="setup">
+    <small>Installation</small>
+    <h2>Start on one device.</h2>
+    <p>Every device has a local SQLite library. You can work offline without an account. These are development builds. Keep a separate copy of important work while backup and restore are being tested.</p>
+    <nav aria-label="Installation"><a href="#mac">Mac</a><a href="#ios">iPhone</a><a href="#network">Pair devices</a><a href="#linux">Linux server</a><a href="#move">Move a library</a></nav>
+    <h3>Get the source</h3>
+    <p>Install Git and <a href="https://rustup.rs/">Rust via rustup</a> on each build machine. On Mac, install the developer tools with <code>xcode-select --install</code> or use full Xcode for iOS. Run the remaining commands from the checkout root.</p>
+    <pre><code>git clone https://github.com/tlivings/next-app.git
+cd next-app</code></pre>
+    <h3 id="mac">Run on macOS</h3>
+    <p>Quit any running copy first. Opening an older library may upgrade its database.</p>
+    <pre><code>make run</code></pre>
+    <p>This builds, signs and opens <code>desktop/target/Next.app</code>. Press ⌘N, type a task and save. Reopen Next to check that it’s there. To try a temporary library instead, follow the <a href="https://github.com/tlivings/next-app/blob/main/README.md#run-on-macos">isolated setup</a>.</p>
+    <h3 id="ios">Install the iPhone preview</h3>
+    <p>Use full Xcode on a Mac. For a physical iPhone running iOS 17 or later, sign in to Xcode, connect and trust the phone and enable Developer Mode.</p>
+    <pre><code>rustup toolchain install 1.99.1 --profile minimal
+rustup target add --toolchain 1.99.1 aarch64-apple-ios
+open ios/NextPreview.xcodeproj</code></pre>
+    <p>Choose your phone, set the NextPreview signing team and run. Use a unique bundle ID if required. Keep the same team and ID for updates. See <a href="https://github.com/tlivings/next-app/blob/main/planning/IOS_VERIFICATION.md#build-sign-and-install">signing and provisioning</a>.</p>
+    <details>
+      <summary>Try iPhone Simulator on Apple silicon</summary>
+      <p>Install an iOS runtime in Xcode. Replace SIMULATOR_UDID with the identifier beside an available iPhone. The script builds, installs and launches Next.</p>
+      <pre><code>xcrun simctl list devices available
+python3 -B ios/phone.py SIMULATOR_UDID</code></pre>
+    </details>
+  </section>
+  <section id="network" class="pair">
+    <div>
+      <small>Optional sync</small>
+      <h2>Bring another device.</h2>
+      <p>One main device puts changes in order. Other devices save offline edits and send them when it’s reachable. Joining opens a separate library. Your existing libraries stay separate.</p>
+      <ol>
+        <li>Connect both devices to a <a href="https://github.com/tlivings/next-app/blob/main/sync/README.md#private-network">private network</a>. On the Mac with your tasks, open Settings → Sync → Add device. Whole-library access includes private notes.</li>
+        <li>On iPhone, open View settings → Sync → Scan pairing code. On another Mac, choose Use invitation and paste the private invitation within five minutes.</li>
+        <li>Compare both codes before approving on the first Mac. Tap Sync now on iPhone or finish pairing and restart on Mac.</li>
+      </ol>
+      <a href="https://github.com/tlivings/next-app/blob/main/sync/README.md#share-just-one-project">Share just one project →</a>
+    </div>
+    <a href="sync.png"><img class="mac" loading="lazy" src="sync.png" alt="Mac Sync settings with Use invitation, Add device and Share just one project"></a>
+  </section>
+  <section id="linux">
+    <small>Self-hosting</small>
+    <h2>Keep sync available while your Mac sleeps.</h2>
+    <p>Use a dedicated Linux account with systemd user services, Python 3.10+, SQLite with STRICT support, a C compiler and the same source version as your Mac. The server runs without a desktop. Follow <a href="https://github.com/tlivings/next-app/blob/main/server/linux/README.md#network-setup">network setup</a> first.</p>
+    <p>The commands below use Tailscale for private connectivity. Allow trusted devices to reach TCP 19142. Keep MCP on loopback at port 18788. Choose one path below.</p>
+    <h3>Start a new library on Linux</h3>
+    <p>Use an unused deployment name. This example creates <code>main</code> with a Personal project and a local MCP editor for that project. To keep existing Mac tasks, skip to <a href="#move">transfer</a>.</p>
+    <pre><code>python3 server/linux/manage.py main new
+python3 server/linux/manage.py main check
+python3 server/linux/manage.py main invite</code></pre>
+    <p>Wait for “sync and authenticated MCP ready”. In Mac Settings → Sync → Use invitation, paste the private JSON, check the Linux address and whole-library scope, then request access. Within five minutes, replace MAC_CODE with the twelve characters shown on your Mac.</p>
+    <pre><code>python3 server/linux/manage.py main approve MAC_CODE</code></pre>
+    <p>Finish pairing and restart Next. Look for Personal. For unfamiliar requests, cancel with <code>python3 server/linux/manage.py main cancel</code>. Check <a href="https://github.com/tlivings/next-app/blob/main/server/linux/README.md#build-and-install">startup before login</a>.</p>
+    <h3 id="move">Move an existing Mac library</h3>
+    <p>This transfers all projects and private notes from a standalone Mac to a fresh Linux destination. Verify SSH access and a separate backup, quit Next and pause other writers. Read the <a href="https://github.com/tlivings/next-app/blob/main/server/linux/README.md#move-an-existing-library-to-linux">handoff and recovery guide</a> first.</p>
+    <ol>
+      <li>On Mac, run <code>python3 server/linux/handoff.py --projects</code>. Choose the project for the Linux MCP editor.</li>
+      <li>On Linux, replace PROJECT_ID in <code>python3 server/linux/manage.py main prepare --project PROJECT_ID</code>.</li>
+      <li>On Mac, substitute your SSH destination in <code>python3 server/linux/handoff.py USER@HOST</code>. The Mac rejoins automatically. If interrupted, keep the same journal and retry the same command.</li>
+      <li>On Linux, run <code>python3 server/linux/manage.py main check</code>. Reopen Next on Mac.</li>
+    </ol>
+    <h3 id="verify">Check both directions</h3>
+    <p>On Mac, create a test task in a shared project. On Linux, open a private terminal in the checkout. The list may include private task titles.</p>
+    <pre><code>python3 server/linux/manage.py main check
+cd ~/.local/share/next-main
+export GTD_DB="$PWD/current/data/main.db"
+current/gtd-sync list</code></pre>
+    <p>Replace TASK_ID with your test task’s ID and run this once in the same terminal.</p>
+    <pre><code>current/gtd-sync note TASK_ID "Hello from Linux"</code></pre>
+    <p>Confirm the note appears once on the Mac and pending changes clear. If they don’t, <a href="https://github.com/tlivings/next-app/blob/main/sync/README.md#check-both-directions">check the connection</a> before pairing again.</p>
+    <a href="https://github.com/tlivings/next-app/blob/main/server/linux/README.md#upgrade-and-recover">Upgrade and recover a server →</a>
+  </section>
+  <section id="agents">
+    <small>Optional · MCP &amp; agents</small>
+    <h2>Ask an agent about your work.</h2>
+    <p>Next supports the Model Context Protocol (MCP). Connect Codex or another MCP client to search tasks, read notes and check what you promised. With edit access it can also capture tasks, add progress notes and record results under its own name.</p>
+    <blockquote>“Read the Kitchen remodel project. Which questions are still open in the installation quotes? Show the notes you used and leave the tasks unchanged.”</blockquote>
+    <p>You can connect an agent without pairing a device or moving your library. Next can be closed while the MCP server runs. The computer hosting it needs to be awake.</p>
+    <h3>Choose a connection</h3>
+    <details open>
+      <summary>On the same Mac · local client</summary>
+      <p>For one project on a standalone or main Mac, let the client launch Next’s server over standard input and output (stdio). No network listener is needed.</p>
+      <ol>
+        <li>Open Next and create a project with a task you recognize.</li>
+        <li><a href="https://github.com/tlivings/next-app/blob/main/server/README.md#connect-from-this-checkout">Find the project ID and register a read-only key</a> for this client.</li>
+        <li>Configure the client with the server command, project ID, key file path and library path. Start a fresh session and <a href="#check-agent">check access</a>.</li>
+      </ol>
+      <p>For a client that needs a persistent URL, use <a href="https://github.com/tlivings/next-app/blob/main/server/README.md#local-streamable-http">local Streamable HTTP</a>. Clients sharing the same <code>/mcp</code> endpoint and token share one identity.</p>
+    </details>
+    <details>
+      <summary>On another machine · private invitation</summary>
+      <p>Use an invitation for a remote client, a paired owner Mac or a separate identity for each agent. Run the <a href="https://github.com/tlivings/next-app/blob/main/server/README.md#start-the-gateway">invitation gateway</a> on the main Mac or <a href="https://github.com/tlivings/next-app/blob/main/server/linux/README.md#invitation-gateway">Linux host</a>.</p>
+      <p>The client needs a route to the gateway. Use a trusted SSH tunnel or private HTTPS, such as Tailscale Serve. A loopback address works only on the same host or through a tunnel. Follow the <a href="#invite">approval steps below</a>.</p>
+    </details>
+    <details>
+      <summary>On a Linux server · managed clients or SSH</summary>
+      <p>For ongoing access to one project, the Linux manager can provision a separate editor with its own key, bearer token and loopback port. For a client already trusted with the installation owner’s SSH account, run stdio over SSH. An SSH login gives broader access than an MCP invitation.</p>
+      <p><a href="https://github.com/tlivings/next-app/blob/main/server/linux/README.md#separate-agent-identities-on-the-authority">Configure Linux identities or SSH →</a></p>
+    </details>
+    <h3 id="invite">Invite an agent from your Mac</h3>
+    <div class="invite">
+      <div>
+        <p>On the main Mac or a paired owner Mac, open <strong>Settings → Agents</strong>. Choose <strong>Copy connectivity check</strong> first. It lets the agent test the route without an invitation secret.</p>
+        <p>Enter a new handle and choose <strong>One project</strong> and <strong>Read only</strong> to start. The agent can read tasks, linked notes and history in that project.</p>
+        <p><strong>Entire library</strong> includes private notes, unfiled tasks and all current and future projects. <strong>Edit</strong> allows changes to any task in scope, even tasks assigned to someone else.</p>
+      </div>
+      <a href="agents.png"><img class="mac" loading="lazy" src="agents.png" width="1240" height="1740" alt="Mac Agents settings with Kitchen remodel and Read only selected for a new agent called reader"></a>
+    </div>
+    <ol>
+      <li>Choose <strong>Create and copy invitation</strong>. Share it privately with the intended agent. Finish approval within five minutes.</li>
+      <li>The agent <a href="https://github.com/tlivings/next-app/blob/main/server/README.md#invite-an-agent">redeems the invitation once</a>, stores its token privately and returns only the verification code.</li>
+      <li>Click <strong>Refresh → Verify agent</strong>. Check the handle, scope and permission, enter the code and approve. Cancel unexpected requests.</li>
+      <li>The agent connects via Streamable HTTP using its saved URL and token. Each invitation has its own credential for <code>/agents/mcp</code>.</li>
+    </ol>
+    <h3 id="check-agent">Verify access before giving it work</h3>
+    <blockquote>“Call get_access. Tell me your handle, what you can see and whether you can edit. Read back one task title without changing anything.”</blockquote>
+    <p>Compare the reply with Next. If you grant editing, reconnect and ask for a note on a test task. Check the note appears once with the right author.</p>
+    <details>
+      <summary>Change or revoke access</summary>
+      <p>For a local key, use <strong>Settings → This device → Agent access</strong>. Choose Off to pause it. Editing requires both Edit permission and a server launched with <code>--write</code>.</p>
+      <p>For an invited agent, choose <strong>Revoke access</strong> in Agents. An in-flight request may finish. To change scope or enable editing, issue a new invitation with a new handle and retire the old credential. <a href="https://github.com/tlivings/next-app/blob/main/server/README.md#test-the-connection">Troubleshoot access →</a></p>
+    </details>
+    <details>
+      <summary>Ask Codex to check in when assigned a task</summary>
+      <p>Run Next and Codex on the same Mac. Open <strong>Settings → Agents → @codex</strong>. For an invited client, enable assignment events first. Choose <strong>Turn on Codex notifications</strong>.</p>
+      <p>When you directly assign an eligible task, Codex asks whether to begin and waits for your reply. This is off by default. Mentions and assignments don’t expand permissions. <a href="https://github.com/tlivings/next-app/blob/main/server/README.md#codex-desktop-notifications">Notification controls →</a></p>
+    </details>
+    <p><a href="https://github.com/tlivings/next-app/blob/main/server/README.md#connect-codex">MCP setup commands</a> · <a href="https://github.com/tlivings/next-app/blob/main/AGENT_GUIDE.md">Agent workflow</a> · <a href="https://github.com/tlivings/next-app/blob/main/server/README.md#agent-events">MCP events</a></p>
+  </section>
+</main>
+<footer><a href="#top">Next ↑</a><a href="https://github.com/tlivings/next-app/blob/main/PHILOSOPHY.md">Why Next?</a><a href="https://github.com/tlivings/next-app/blob/main/CONTRIBUTING.md">Developers</a><a href="https://github.com/tlivings/next-app/blob/main/planning/ROADMAP.md">Roadmap</a><a href="https://github.com/tlivings/next-app/blob/main/ios/LICENSE">iOS personal use license</a><a href="https://github.com/tlivings/next-app/blob/main/LICENSE">MIT for the rest</a><a href="https://github.com/tlivings/next-app">GitHub ↗</a></footer>
+</body>
+</html>

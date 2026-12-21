@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>PlatformTests</key>
+    <dict>
+        <key>IsUITestBundle</key>
+        <true/>
+        <key>IsXCTRunnerHostedTestBundle</key>
+        <true/>
+        <key>UseDestinationArtifacts</key>
+        <true/>
+        <key>TestHostBundleIdentifier</key>
+        <string>org.next.platformtests.xctrunner</string>
+        <key>TestBundleDestinationRelativePath</key>
+        <string>__TESTHOST__/PlugIns/PlatformTests.xctest</string>
+        <key>UITargetAppBundleIdentifier</key>
+        <string>org.next.iphone.preview</string>
+        <key>EnvironmentVariables</key>
+        <dict>
+            <key>NEXT_DEVICE_PREVIEW</key>
+            <string>1</string>
+        </dict>
+        <key>TestingEnvironmentVariables</key>
+        <dict/>
+    </dict>
+</dict>
+</plist>

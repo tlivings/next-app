@@ -1,0 +1,61 @@
+# Next on iPhone
+
+The [Next iOS Personal Use License](LICENSE) allows personal builds and source forks. You need Trevor Livingston’s written permission to submit the app to a store or distribute builds to others, including through TestFlight.
+
+Use a Mac with full Xcode, rustup and the [source checkout](../README.md#run-on-macos). Choose a development build below. You can start with an empty local library and pair later.
+
+## Install on your iPhone
+
+The preview targets iOS 17 or later. Use Xcode with support for your device, sign in to your development account, connect and trust your iPhone and enable Developer Mode. Install the Rust device target from the checkout root.
+
+```sh
+rustup toolchain install 1.99.1 --profile minimal
+rustup target add --toolchain 1.99.1 aarch64-apple-ios
+open ios/NextPreview.xcodeproj
+```
+
+Select **NextPreview**, choose your phone, and set your development team in **Signing & Capabilities**. If provisioning requires a unique bundle identifier, use one your team controls. Build and run from Xcode. The [command-line procedure](../planning/IOS_VERIFICATION.md#build-sign-and-install) assumes the original identifier. Keep the same team and identifier for updates. Renew the development signature before it expires. Deleting the app risks losing local work.
+
+## Try Simulator
+
+With full Xcode and rustup on Apple silicon, use an installed iPhone simulator ID. The [build script](phone.py) installs and launches Next. Reinstalling the same bundle retains the simulator library.
+
+```sh
+(cd ios/rune && rustup show active-toolchain)
+xcrun simctl list devices available
+python3 -B ios/phone.py SIMULATOR_UDID
+```
+
+Replace `SIMULATOR_UDID` with the identifier beside an available iPhone. Run from the checkout root.
+
+## Your first task
+
+Tap **+** to create a task in the current list or project, or a new conversation in Notes. Library and Search ask where to file a new task. For unfiled **Quick Entry**, touch and hold the Next icon on the iPhone Home Screen and choose **Quick Entry**. Use the circle on a task row to complete it, or open the task to edit its title, filing and reminder. Send notes with Return. Notes in Library groups messages by conversation. Search finds tasks, projects and note text offline.
+
+## Find your way around
+
+The tab bar opens **Next**, **Review**, **Library** and **Search**, in that order. **Library** includes Next, All tasks, Reminders, Notes and Review. Expand **More** for Maybe later, Completed and Dropped. Use the folder-plus in the Library toolbar to create a project. The reorder icon appears when multiple projects can be arranged. Upcoming reminders expand inline on Next. The dedicated Reminders view pins Today above a dated timeline and lets you expand gaps between reminders.
+
+Next shows the task title, with filing or reminder context when available. From an empty Next, tap **Start review** or the **Review** tab to open the first candidate. Both resume the current card if a review is underway. **Browse Library** becomes the primary action when the current focus has nothing to review. Open a task to see its notes and composer. Expand **Details** to change filing, assignment, Next status or reminder.
+
+## Read and organize notes
+
+Tap a task-note preview in **Notes** or **Search** to read that exact entry in its task. **Done** reveals the entry in the task history. **Back** returns to the filtered list or search. Independent and project notes retain **Open conversation** for history and replies. Filter Notes by kind, day, author, mention, project or linked task status. Sort by update, creation, title or project. The **Activity** button in list, task and conversation toolbars opens **Unseen**. **More** on a task or conversation offers copying and conversion. Converting a task removes its reminder.
+
+<img src="../docs/iphone-next.png" width="220" alt="Upcoming reminders on Next"> <img src="../docs/iphone-library.png" width="220" alt="Library destinations"> <img src="../docs/iphone-reminders.png" width="220" alt="Reminders by day">
+
+## Pair with a computer
+
+On your Mac, open **Settings → Sync → Sync my whole library → Add device**. Whole-library access includes all projects and private notes. Scan within five minutes. Keep the invitation private and check that your phone can reach the main device over the [private network](../sync/README.md#private-network). On iPhone, open **View settings → Sync** for connection status and pairing. On an unpaired phone, **Scan pairing code** accepts a Next invitation. Compare the displayed code on the approving computer, approve there and tap **Sync now**. A Mac replica issues an invitation for its existing authority. Pull down at the top of any tab to sync the grant. **On this iPhone** returns to the separate local library. Project-only capture stays in the shared project.
+
+Create a test task on the phone, add a note on the Mac and check that the note returns once. Before switching libraries, check for pending edits.
+
+## Preferences and alerts
+
+Open the top-right **View settings** control for area focus, filters and sorting, project settings where applicable, and **App settings**. **Appearance** follows the system by default and can be set to Light or Dark on this iPhone. Tap the selected tab again to return to its root.
+
+Under **Task automation**, a whole-library owner can change when inactive tasks leave Next or move to Maybe later. Review the impact before enabling permanent deletion of completed or dropped tasks. Deletion also removes linked notes.
+
+Use **Enable reminders** in the private library for timed alerts. Day-only reminders stay silent. Phone alerts for synced tasks are still pending.
+
+[Mac guide](../desktop/README.md) · [Simulator tests and hardware results](../planning/IOS_VERIFICATION.md)

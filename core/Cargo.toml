@@ -1,0 +1,20 @@
+[package]
+name = "gtd-core"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[features]
+default = ["agent-host"]
+agent-host = []
+
+[dependencies]
+ring = "0.17.14"
+rusqlite = { version = "0.41", features = ["bundled", "backup", "functions", "fallible_uint"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[[example]]
+name = "ios_engine"
+crate-type = ["staticlib"]
