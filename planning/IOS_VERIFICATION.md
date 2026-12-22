@@ -307,29 +307,30 @@ Two remaining costs have different owners.
 
 ## Stage 9 signed preview
 
-The signed iPhone target is [NextPreview](../ios/NextPreview.xcodeproj/project.pbxproj). It uses the same UIKit/Rune phone app as the simulator. Its installed ID, `org.next.iphone.preview`, gives it its own app container and Keychain account. Keep its local trial library across updates by reinstalling over that ID with the same team. Select only disposable authorities when testing pairing.
+The signed iPhone target is [NextPreview](../ios/NextPreview.xcodeproj/project.pbxproj). It uses the same UIKit/Rune phone app as the simulator. Its configured bundle identifier gives it its own app container and Keychain account. Keep its local trial library across updates by reinstalling over that ID with the same team. Select only disposable authorities when testing pairing.
 
 ### Build, sign and install
 
-Use full Xcode and rustup. Sign in to the development account in Xcode, connect and trust the phone over USB, and enable Developer Mode on the iPhone. The iCloud account on the phone is independent of the signing account. Select the development team in the target's Signing & Capabilities settings, or pass the Team ID on the command line. Xcode automatic provisioning signs this private development build. See [Apple's Developer Mode guide](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) and [Xcode capability setup](https://developer.apple.com/documentation/xcode/adding-capabilities-to-your-app).
+Use full Xcode and rustup. Sign in to the development account in Xcode, connect and trust the phone over USB, and enable Developer Mode on the iPhone. The iCloud account on the phone is independent of the signing account. Configure the team and bundle identifier in [the local signing file](../ios/README.md#install-on-your-iphone). Xcode automatic provisioning signs this private development build. See [Apple's Developer Mode guide](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) and [Xcode capability setup](https://developer.apple.com/documentation/xcode/adding-capabilities-to-your-app).
 
 ```sh
 rustup target add --toolchain 1.99.1 aarch64-apple-ios
 xcrun devicectl list devices
 xcodebuild -project ios/NextPreview.xcodeproj -scheme NextPreview \
   -destination "platform=iOS,arch=arm64,id=$PREVIEW_DEVICE" \
-  -derivedDataPath ios/build/Preview DEVELOPMENT_TEAM="$PREVIEW_TEAM" \
+  -derivedDataPath ios/build/Preview \
   -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
 
 preview_app=ios/build/Preview/Build/Products/Release-iphoneos/Next.app
 codesign --verify --strict "$preview_app"
 codesign -d --entitlements - "$preview_app"
 xcrun devicectl device install app --device "$PREVIEW_DEVICE" "$preview_app"
-xcrun devicectl device info apps --device "$PREVIEW_DEVICE" --bundle-id org.next.iphone.preview
-xcrun devicectl device process launch --device "$PREVIEW_DEVICE" org.next.iphone.preview
+preview_id=$(plutil -extract CFBundleIdentifier raw "$preview_app/Info.plist")
+xcrun devicectl device info apps --device "$PREVIEW_DEVICE" --bundle-id "$preview_id"
+xcrun devicectl device process launch --device "$PREVIEW_DEVICE" "$preview_id"
 ```
 
-Set `PREVIEW_DEVICE` to the physical UDID listed by CoreDevice and `PREVIEW_TEAM` to the selected Team ID. Keep per-user signing settings out of the tracked project. For a link-only check use `-destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO` and a separate derived data directory. Check that the signed identity is for the preview and carries `NSFileProtectionComplete`. The development provisioning profile has an expiry date. Re-sign and update the same app before expiry to keep using the trial library.
+Set `PREVIEW_DEVICE` to the physical UDID listed by CoreDevice and use `PREVIEW_TEAM` only for the separate test runner below. Keep per-user signing settings out of the tracked project. For a link-only check use `-destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO` and a separate derived data directory. Check that the signed identity is for the preview and carries `NSFileProtectionComplete`. The development provisioning profile has an expiry date. Re-sign and update the same app before expiry to keep using the trial library.
 
 ### Build boundary evidence
 
@@ -339,7 +340,7 @@ Core, sync and the local MCP server passed on macOS. Serial desktop passed 153 t
 
 ### Physical results
 
-Xcode 27.3 signed and installed `org.next.iphone.preview` on a physical iPhone. CoreDevice independently reported the installed identity and launched it. The first copy of `Library/Application Support/Next` from the running preview contained a newly created SQLite library with zero tasks and a passing integrity check. Its identity binding belongs to this preview.
+Xcode 27.3 signed and installed the preview on a physical iPhone. CoreDevice independently reported the installed identity and launched it. The first copy of `Library/Application Support/Next` from the running preview contained a newly created SQLite library with zero tasks and a passing integrity check. Its identity binding belongs to this preview.
 
 The [physical capture case](../ios/Tests/PhoneTests.swift) used the wired XCTest runner while the phone was in Airplane Mode. It typed and saved a task and linked note, went to the Home Screen and returned, terminated and reopened the app, and located the task and its note through Search. A fresh SQLite read found the task and note linked by the change history. The first in-place update preserved the exact task, note and installation binding. A file read through CoreDevice while `passcodeRequired` was true failed at the protected database with a permission error. After unlock and a second update the preview relaunched, the original identity was present and SQLite integrity passed. The later read found a permanent deletion in the trial history.
 
@@ -347,7 +348,7 @@ Build 3 was installed with the [opaque full-bleed icon](../ios/PreviewAssets.xca
 
 ### Repeat on a physical device
 
-Sign the separate runner and install it as a development app. With Xcode 27.3, running the existing simulator suite scheme directly against this iPhone selected an unsupported root install mode. [PreviewDevice.xctestrun](../ios/PreviewDevice.xctestrun) tells Xcode to use the two already-installed bundles. Test records stay in the disposable preview library.
+Set `PREVIEW_TEAM` to your Team ID. Sign the separate runner and install it as a development app. With Xcode 27.3, running the existing simulator suite scheme directly against this iPhone selected an unsupported root install mode. [PreviewDevice.xctestrun](../ios/PreviewDevice.xctestrun) is a template. Insert the signed app’s `preview_id` from the build above so XCTest launches that app. The resulting file tells Xcode to use the two already-installed bundles. Test records stay in the disposable preview library.
 
 ```sh
 xcodebuild build-for-testing -project ios/PlatformTests.xcodeproj -scheme PlatformTests \
@@ -356,7 +357,9 @@ xcodebuild build-for-testing -project ios/PlatformTests.xcodeproj -scheme Platfo
   CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates
 xcrun devicectl device install app --device "$PREVIEW_DEVICE" \
   ios/build/PreviewTests/Build/Products/Debug-iphoneos/PlatformTests-Runner.app
-xcodebuild test-without-building -xctestrun ios/PreviewDevice.xctestrun \
+plutil -insert PlatformTests.UITargetAppBundleIdentifier -string "$preview_id" \
+  -o ios/build/PreviewTests/PreviewDevice.xctestrun ios/PreviewDevice.xctestrun
+xcodebuild test-without-building -xctestrun ios/build/PreviewTests/PreviewDevice.xctestrun \
   -destination "platform=iOS,arch=arm64,id=$PREVIEW_DEVICE" \
   -only-testing:PlatformTests/PreviewDeviceTests/testStandaloneCaptureAfterRestart \
   -parallel-testing-enabled NO
@@ -434,7 +437,7 @@ The iPhone 18 Pro simulator opened a task with its filing context visible and De
 
 ### Registered-phone OTA export
 
-Archive the Release `NextPreview` scheme for generic iOS and use Xcode’s Debugging export with the same team and bundle identifier as the installed preview. Check the signature and the registered device in the **exported IPA**. Build 20 uses the existing preview identifier and adds the dedicated Review tab.
+Archive the Release `NextPreview` scheme for generic iOS and use Xcode’s Debugging export with the same team and bundle identifier as the installed preview. Before publishing, compare the exported app’s signed `application-identifier` and team with the last working export. Stop if either differs. Check the signature and the registered device in the **exported IPA**. Build 20 uses the existing preview identifier and adds the dedicated Review tab.
 
 For a private cellular install, serve the IPA, an installation manifest and a landing page over trusted HTTPS on the tailnet. The manifest’s software-package URL names the IPA and its metadata matches the exported app’s identifier and build. The page opens `itms-services://?action=download-manifest&url=…` with the encoded HTTPS manifest URL. The Mac app version of Tailscale Serve can proxy a loopback server. Expose only the installation files. Verify the downloaded IPA against the export and confirm the build separately on the phone. In Safari, the owner opens the page with Tailscale connected and confirms installation.
 

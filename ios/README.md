@@ -14,7 +14,14 @@ rustup target add --toolchain 1.99.1 aarch64-apple-ios
 open ios/NextPreview.xcodeproj
 ```
 
-Select **NextPreview**, choose your phone, and set your development team in **Signing & Capabilities**. If provisioning requires a unique bundle identifier, use one your team controls. Build and run from Xcode. The [command-line procedure](../planning/IOS_VERIFICATION.md#build-sign-and-install) assumes the original identifier. Keep the same team and identifier for updates. Renew the development signature before it expires. Deleting the app risks losing local work.
+Create `ios/Preview.local.xcconfig` in each checkout you use for device builds. Replace both examples with your unique bundle identifier and Apple development team ID. [Preview.xcconfig](Preview.xcconfig) loads this Git-ignored file for builds and archives. Without it the project uses a placeholder identifier and has no team.
+
+```xcconfig
+PRODUCT_BUNDLE_IDENTIFIER = com.example.my-next
+DEVELOPMENT_TEAM = ABCDE12345
+```
+
+Select **NextPreview**, choose your phone and run from Xcode or use the [command-line procedure](../planning/IOS_VERIFICATION.md#build-sign-and-install). Keep signing settings in the local file so Xcode project edits don't override them. For updates, reuse the exact team and identifier from your previous signed build. Renew the development signature before it expires. Deleting the app risks losing local work.
 
 ## Try Simulator
 

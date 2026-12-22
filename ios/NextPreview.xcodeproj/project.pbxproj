@@ -16,6 +16,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		B90000000000000000000019 /* Preview.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Preview.xcconfig; sourceTree = "<group>"; };
 		B90000000000000000000005 /* Next.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Next.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B90000000000000000000010 /* rune/Next.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = rune/Next.swift; sourceTree = "<group>"; };
 		B90000000000000000000011 /* rune/Services.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = rune/Services.swift; sourceTree = "<group>"; };
@@ -41,6 +42,7 @@
 				B90000000000000000000016 /* Preview-Info.plist */,
 				B90000000000000000000017 /* Preview.entitlements */,
 				B90000000000000000000018 /* PreviewAssets.xcassets */,
+				B90000000000000000000019 /* Preview.xcconfig */,
 				B90000000000000000000005 /* Next.app */,
 			);
 			sourceTree = "<group>";
@@ -155,6 +157,7 @@
 		};
 		B9000000000000000000000A /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = B90000000000000000000019 /* Preview.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Preview.entitlements;
@@ -177,7 +180,6 @@
 					"-framework",
 					AudioToolbox,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = org.next.iphone.preview;
 				PRODUCT_NAME = Next;
 				RUST_LIBRARY = "$(PROJECT_DIR)/rune/target/aarch64-apple-ios/release/librune_trial.a";
 				SUPPORTS_MACCATALYST = NO;

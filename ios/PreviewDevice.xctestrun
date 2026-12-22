@@ -14,8 +14,7 @@
         <string>org.next.platformtests.xctrunner</string>
         <key>TestBundleDestinationRelativePath</key>
         <string>__TESTHOST__/PlugIns/PlatformTests.xctest</string>
-        <key>UITargetAppBundleIdentifier</key>
-        <string>org.next.iphone.preview</string>
+        <!-- Insert UITargetAppBundleIdentifier from the signed app before running. -->
         <key>EnvironmentVariables</key>
         <dict>
             <key>NEXT_DEVICE_PREVIEW</key>

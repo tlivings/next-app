@@ -27,6 +27,8 @@ xcuserdata/
 *.token
 *.mobileprovision
 *.p12
+*.p8
+/ios/Preview.local.xcconfig
 invite.json
 .next-*.json
 

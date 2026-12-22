@@ -6,7 +6,7 @@ final class PreviewDeviceTests: XCTestCase {
         try XCTSkipIf(ProcessInfo.processInfo.environment["NEXT_DEVICE_PREVIEW"] != "1",
                       "Run only against an isolated Next Preview installation")
         continueAfterFailure = false
-        let app = XCUIApplication(bundleIdentifier: "org.next.iphone.preview")
+        let app = XCUIApplication()
         let title = "Preview check " + UUID().uuidString.prefix(8).lowercased()
         let note = "Saved from the physical iPhone."
         func tap(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -46,7 +46,7 @@ final class PreviewDeviceTests: XCTestCase {
         try XCTSkipIf(ProcessInfo.processInfo.environment["NEXT_DEVICE_PREVIEW"] != "1",
                       "Run only against an isolated Next Preview installation")
         continueAfterFailure = false
-        let app = XCUIApplication(bundleIdentifier: "org.next.iphone.preview")
+        let app = XCUIApplication()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let title = "Preview reminder " + UUID().uuidString.prefix(8).lowercased()
         func tap(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
