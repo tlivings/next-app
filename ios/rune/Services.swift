@@ -30,7 +30,12 @@ extension NextScene {
     if !replica { event("route:\(route.id):\(route.version)") }
   }
 
-  func sceneDidBecomeActive(_ scene: UIScene) { resume() }
+  func sceneDidBecomeActive(_ scene: UIScene) {
+    resume()
+    #if NEXT_APNS_PROBE
+      (UIApplication.shared.delegate as? NextDelegate)?.startPushProbe()
+    #endif
+  }
   func sceneDidEnterBackground(_ scene: UIScene) {
     refresh?.cancel()
     syncing?.cancel()
@@ -133,6 +138,9 @@ extension NextScene {
       {
         if !ready {
           ready = true
+          #if NEXT_APNS_PROBE
+            (UIApplication.shared.delegate as? NextDelegate)?.startPushProbe()
+          #endif
           event("appearance:" + appearance)
           if replica, let lastSync = UserDefaults.standard.object(forKey: "next.replicaLastSync") as? Date {
             publishSyncTime(lastSync)

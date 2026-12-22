@@ -7,6 +7,54 @@ import UserNotifications
 
 @main
 final class NextDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+  #if NEXT_APNS_PROBE
+    private var probeRequested = ProcessInfo.processInfo.arguments.contains("-nextPushProbe")
+    private var registering = false
+
+    func startPushProbe() {
+      guard probeRequested, scene?.ready == true,
+        scene?.window?.windowScene?.activationState == .foregroundActive else { return }
+      probeRequested = false
+      Task {
+        do {
+          guard try await LocalAlerts(center: .current()).authorize(quiet: false) == .authorized
+          else {
+            showProbe("Allow alerts in Settings, then relaunch the probe.")
+            return
+          }
+          registering = true
+          UIApplication.shared.registerForRemoteNotifications()
+        } catch {
+          showProbe(error.localizedDescription)
+        }
+      }
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
+      guard registering else { return }
+      registering = false
+      showProbe("Copy the device token for Apple’s sandbox console. The clipboard expires in two minutes.",
+                token: token.map { String(format: "%02x", $0) }.joined())
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+      guard registering else { return }
+      registering = false
+      showProbe(error.localizedDescription)
+    }
+
+    private func showProbe(_ message: String, token: String? = nil) {
+      let alert = UIAlertController(title: "APNs sandbox", message: message, preferredStyle: .alert)
+      if let token {
+        alert.addAction(UIAlertAction(title: "Copy token", style: .default) { _ in
+          UIPasteboard.general.setItems([["public.utf8-plain-text": token]],
+                                        options: [.expirationDate: Date().addingTimeInterval(120)])
+        })
+      }
+      alert.addAction(UIAlertAction(title: "Close", style: .cancel))
+      scene?.window?.rootViewController?.present(alert, animated: true)
+    }
+  #endif
   var route: AlertRoute?
   func application(
     _ application: UIApplication,

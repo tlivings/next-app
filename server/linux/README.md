@@ -6,6 +6,42 @@ Use a dedicated Linux account with systemd user services, Python 3.10+, SQLite w
 
 Use the same checkout on both hosts. See the [illustrated setup guide](../../docs/index.html#setup). Use **new** for a fresh library or **prepare** for [an existing Mac library](#move-an-existing-library-to-linux). Both build from the checkout root, detect the Linux Tailscale IPv4 address (override with `--ip`) and use ports 19142 for sync and 18788 for loopback MCP. For prebuilt binaries use [install](#build-and-install) or [reserve](#manual-handoff). Add `--invitations` for [agent invitations](#invitation-gateway).
 
+## Send a sandbox push
+
+This optional [one-shot sender](../apns-probe.mjs) runs independently of sync and MCP. It sends only “Next push test” to Apple’s sandbox. It needs outbound HTTPS to `api.sandbox.push.apple.com`, an accurate clock and Bun on Linux. No inbound endpoint or service restart is needed.
+
+1. Complete the [iPhone probe](../../planning/IOS_VERIFICATION.md#apns-sandbox-probe) through the Apple console test. Use your own development team and bundle ID.
+2. In [Apple Developer Keys](https://developer.apple.com/account/resources/authkeys/list), enable Apple Push Notifications service for a new key. Choose **Sandbox** and **Topic Specific** for that App ID. Record the Key ID and [download the private key once](https://developer.apple.com/help/account/keys/create-a-private-key). Keep an encrypted recovery copy outside the checkout.
+3. On the Mac, use a trusted SSH destination whose host key you have verified. Set the variables below to your values. Run from the checkout root. These commands assume a fresh configuration, a standard Bun installation and an existing private user account on Linux. Stop on any error.
+
+```sh
+PROBE_HOST=user@your-host
+TEAM_ID=ABCDE12345
+KEY_ID=12345ABCDE
+BUNDLE_ID=com.example.my-next
+download="$HOME/Downloads/AuthKey_$KEY_ID.p8"
+key="AuthKey_$KEY_ID.p8"
+chmod 600 "$download"
+mkdir -m 700 -p "$HOME/.config/next-apns"
+mv -n "$download" "$HOME/.config/next-apns/$key" && test ! -e "$download"
+ssh "$PROBE_HOST" 'umask 077; mkdir -p ~/.config ~/.local/share && mkdir -m 700 ~/.config/next-apns ~/.local/share/next-apns'
+scp server/apns-probe.mjs server/apns-probe.test.mjs "$PROBE_HOST:.local/share/next-apns/"
+ssh "$PROBE_HOST" 'cd ~/.local/share/next-apns && ~/.bun/bin/bun test apns-probe.test.mjs'
+scp "$HOME/.config/next-apns/$key" "$PROBE_HOST:.config/next-apns/"
+ssh "$PROBE_HOST" "chmod 600 ~/.config/next-apns/$key && stat -c '%a %U' ~/.config/next-apns ~/.config/next-apns/$key"
+```
+
+Check for modes 700 and 600 and the intended owner. These are plaintext files. Other processes under that account and administrators can read them. Use a separate account if you need isolation from other services. Keep keys out of app bundles, shared backups, repositories and agent configuration. Revoke a compromised key in Apple Developer and provision a replacement.
+
+Relaunch the probe and choose **Copy token**. With Universal Clipboard enabled, lock the phone and run the following on the Mac within two minutes. Only do this when the clipboard contains the intended token. The local filter checks for a single hexadecimal value. The sender reads it from standard input and does not save it.
+
+```sh
+pbpaste | awk 'NR==1 && /^[[:xdigit:]]+$/ && length%2==0 {t=$0} END {if(NR==1 && t!="") print t; else exit 1}' |
+  ssh -T "$PROBE_HOST" "~/.bun/bin/bun ~/.local/share/next-apns/apns-probe.mjs $TEAM_ID $KEY_ID $BUNDLE_ID ~/.config/next-apns/$key"
+```
+
+Check APNs acceptance, lock screen display and tap separately. The alert expires immediately if the phone is unreachable. For `BadDeviceToken`, register again and check that the signed app uses development APNs. For `DeviceTokenNotForTopic`, compare the bundle ID with the signed app. For `InvalidProviderToken`, check the key, team, scope and host clock. The probe does not subscribe the phone to future events.
+
 ## Start fresh on Linux
 
 Follow [network setup](#network-setup). Run `python3 server/linux/manage.py main new` on Linux. It starts a new library with one Personal project and a local MCP editor scoped to Personal. Check for “sync and authenticated MCP ready” and [enable startup before login](#build-and-install) if needed. On the Mac run [make run](../../README.md#run-on-macos).

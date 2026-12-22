@@ -23,6 +23,10 @@ DEVELOPMENT_TEAM = ABCDE12345
 
 Select **NextPreview**, choose your phone and run from Xcode or use the [command-line procedure](../planning/IOS_VERIFICATION.md#build-sign-and-install). Keep signing settings in the local file so Xcode project edits don't override them. For updates, reuse the exact team and identifier from your previous signed build. Renew the development signature before it expires. Deleting the app risks losing local work.
 
+## Test a push on your own iPhone
+
+The optional [APNs sandbox probe](../planning/IOS_VERIFICATION.md#apns-sandbox-probe) tests one alert on a development-signed phone. Start with Apple’s console. To send from your own Linux host, follow the [private sender setup](../server/linux/README.md#send-a-sandbox-push). No App Store submission or Next server changes are needed. Automatic task alerts remain separate work.
+
 ## Try Simulator
 
 With full Xcode and rustup on Apple silicon, use an installed iPhone simulator ID. The [build script](phone.py) installs and launches Next. Reinstalling the same bundle retains the simulator library.

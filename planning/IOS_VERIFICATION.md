@@ -491,6 +491,36 @@ Inspect [local cases](../core/tests/client_parity.rs), [editing races](../core/t
 
 ## Notifications on a physical phone
 
+### APNs sandbox probe
+
+This experiment sends a single generic alert. It does not connect task events to pushes. Use a registered test phone and a development profile with Push Notifications enabled for the [configured App ID](../ios/README.md#install-on-your-iphone). The ordinary preview does not need this capability.
+
+In [Apple Developer Identifiers](https://developer.apple.com/account/resources/identifiers/list), select the explicit App ID matching your local bundle identifier, enable Push Notifications and save. Sign in to Xcode with that team. Set `PREVIEW_DEVICE` from `xcrun devicectl list devices`. Run from the checkout root. The provisioning flag lets Xcode update the signing profile.
+
+```sh
+xcodebuild -project ios/NextPreview.xcodeproj -scheme NextPreview \
+  -destination generic/platform=iOS -derivedDataPath ios/build/PushProbe \
+  SWIFT_ACTIVE_COMPILATION_CONDITIONS=NEXT_APNS_PROBE \
+  CODE_SIGN_ENTITLEMENTS=PushProbe.entitlements -allowProvisioningUpdates build
+probe=ios/build/PushProbe/Build/Products/Release-iphoneos/Next.app
+codesign --verify --strict "$probe"
+codesign -d --entitlements - "$probe"
+```
+
+Verify the existing application identifier, complete data protection and development APNs entitlement before installing in place. Close Next, unlock the phone and launch the probe once.
+
+```sh
+probe_id=$(plutil -extract CFBundleIdentifier raw "$probe/Info.plist")
+xcrun devicectl device install app --device "$PREVIEW_DEVICE" "$probe"
+xcrun devicectl device process launch --terminate-existing --device "$PREVIEW_DEVICE" "$probe_id" -- -nextPushProbe
+```
+
+Allow alerts and choose **Copy token**. The clipboard item expires after two minutes and may transfer via Universal Clipboard. Keep the token out of logs and chat. In the [Apple Push Notifications Console](https://developer.apple.com/notifications/push-notifications-console/), select your app and Development, paste the device token and prepare an alert. Lock the phone before sending. Repeat with the [Linux sender](../server/linux/README.md#send-a-sandbox-push). To get a fresh token, unlock the phone and repeat just the launch command.
+
+**Physical result.** A development-signed build 36 received a console alert. The standalone Linux sender then obtained APNs acceptance twice. The owner confirmed a visible notification and opening Next by tapping it. Force-quit delivery, reminder state and task-specific navigation were not verified. A regular signed build restores the ordinary preview without the probe.
+
+### Physical delivery checks
+
 Use synthetic requests first. Observe the OS pending list, delivered list where available, actual display and tap routing separately. Record permission and device settings. Do not infer display from acceptance.
 
 | ID | Trial | Required result |
