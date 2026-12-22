@@ -322,7 +322,7 @@ impl Home {
         }
     }
 
-    fn drop_project(&mut self, project_id: String, destination: Option<String>) {
+    pub fn drop_project(&mut self, project_id: String, destination: Option<String>) {
         let Some(p) = self.org.projects.iter().find(|p| p.id == project_id) else {
             return;
         };

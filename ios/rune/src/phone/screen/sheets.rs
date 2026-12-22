@@ -281,7 +281,6 @@ impl Style {
             Sheet::Activity | Sheet::Unseen => "Activity",
             Sheet::ViewOptions => "View settings",
             Sheet::NoteOptions | Sheet::TaskOptions => "Filter and sort",
-            Sheet::ProjectOptions => "Project settings",
             Sheet::ProjectArea => "Project area",
             Sheet::RenameProject(..) => "Rename project",
             Sheet::RenameArea(..) => "Rename area",
@@ -366,7 +365,7 @@ impl Style {
             row()
                 .items_center()
                 .child(self.action(
-                    if matches!(sheet, Sheet::Focus | Sheet::NoteOptions | Sheet::TaskOptions | Sheet::ProjectOptions) {
+                    if matches!(sheet, Sheet::Focus | Sheet::NoteOptions | Sheet::TaskOptions) {
                         "Back"
                     } else if matches!(
                         sheet,
@@ -536,8 +535,8 @@ impl Style {
                 body = body.child(self.destination_choices(s, data));
             }
             Sheet::TaskOptions => body = body.child(self.task_options(s, data)),
-            Sheet::ProjectOptions | Sheet::ProjectArea => {
-                body = body.child(self.project_options(s, data, sheet))
+            Sheet::ProjectArea => {
+                body = body.child(self.project_areas(s, data))
             }
             Sheet::Reader => {
                 if let Some(entry) = s.entry_record() {

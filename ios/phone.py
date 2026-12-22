@@ -83,6 +83,16 @@ def verify(device, bundle):
                             ("First message revised", "Second message", "Unsent reply")], messages
     with closing(sqlite3.connect((data / "Recovery/tasks.db").as_uri() + "?mode=ro", uri=True)) as db:
         assert db.execute("SELECT completion_id IS NOT NULL FROM projects WHERE name='Archive'").fetchone() == (1,)
+    with closing(sqlite3.connect((data / "Navigation/tasks.db").as_uri() + "?mode=ro", uri=True)) as db:
+        assert db.execute("SELECT count(*) FROM tasks").fetchone() == (45,)
+        assert db.execute("SELECT count(*) FROM changes").fetchone() == (45,)
+    verify_projects(data)
+    verify_attention(data)
+    verify_stage7(data)
+    print("PASS independent SQLite checks, membership, history, notes, checkpoints and passive navigation")
+
+
+def verify_projects(data):
     with closing(sqlite3.connect((data / "Work/tasks.db").as_uri() + "?mode=ro", uri=True)) as db:
         filed = db.execute("""
             SELECT n.body, f.direct, p.name, f.subject FROM notes n
@@ -97,9 +107,6 @@ def verify(device, bundle):
             SELECT p.name FROM sidebar_order s JOIN projects p ON s.id=p.id
             WHERE s.completion_id IS NULL ORDER BY s.position DESC
         """).fetchall() == [("Studio",), ("Field Guide",)]
-    with closing(sqlite3.connect((data / "Navigation/tasks.db").as_uri() + "?mode=ro", uri=True)) as db:
-        assert db.execute("SELECT count(*) FROM tasks").fetchone() == (45,)
-        assert db.execute("SELECT count(*) FROM changes").fetchone() == (45,)
     with closing(sqlite3.connect((data / "Parity/tasks.db").as_uri() + "?mode=ro", uri=True)) as db:
         assert db.execute("SELECT area_id, completion_id FROM projects").fetchall() == [("home", None)]
         assert db.execute("""
@@ -112,9 +119,7 @@ def verify(device, bundle):
     export = (data / "project-copy-check.txt").read_text()
     assert export.startswith("# Field Guide\n- [ ] Cover art\n\n## Project notes\n\n"), export
     assert export.endswith("\n\nPrinter confirmed"), export
-    verify_attention(data)
-    verify_stage7(data)
-    print("PASS independent SQLite checks, membership, history, notes, checkpoints and passive navigation")
+    print("PASS project filing, organization, history and Markdown")
 
 
 def verify_library(root, expected):
@@ -237,8 +242,9 @@ if __name__ == "__main__":
     suite.add_argument("--reminder", action="store_true", help="test real simulator banner and cold routing")
     suite.add_argument("--performance", action="store_true", help="benchmark a disposable long-list fixture")
     suite.add_argument("--visual", action="store_true", help="check appearance and layout on a disposable library")
+    suite.add_argument("--projects", action="store_true", help="check project inspectors, notes, filing and selection")
     args = parser.parse_args()
-    testing = args.test or args.detail or args.feedback or args.reminder or args.attention or args.stage7 or args.performance or args.visual or args.automation
+    testing = args.test or args.detail or args.feedback or args.reminder or args.attention or args.stage7 or args.performance or args.visual or args.automation or args.projects
     if testing and not __debug__:
         parser.error("Run without -O so verification assertions are enabled")
     bundle = "org.next.iphone"
@@ -256,6 +262,9 @@ if __name__ == "__main__":
         if args.performance:
             name = "PhonePerformanceTests"
         only = [f"-only-testing:PlatformTests/{name}"]
+        if args.projects:
+            only = [f"-only-testing:PlatformTests/PhoneTests/{method}" for method in
+                    ("testSettingsAppearanceAndSyncNavigation", "testWork", "testOrganizationAndSelection")]
         if args.attention:
             only = [f"-only-testing:PlatformTests/PhoneTests/{method}" for method in
                     ("testThreadSeen", "testAttentionAndNoteConflict", "testEmptyNextWithoutCandidates", "testReviewStartPerformance")]
@@ -273,6 +282,9 @@ if __name__ == "__main__":
                 env=dict(os.environ, TEST_RUNNER_NEXT_PHONE=bundle))
             if args.test:
                 verify(args.device, bundle)
+            elif args.projects:
+                data = Path(simctl("get_app_container", args.device, bundle, "data"))
+                verify_projects(data / "Library/Application Support")
             elif args.automation:
                 data = Path(simctl("get_app_container", args.device, bundle, "data"))
                 path = data / "Library/Application Support/PolicySettings/tasks.db"

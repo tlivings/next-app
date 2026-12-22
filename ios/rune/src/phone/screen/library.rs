@@ -411,17 +411,8 @@ impl Style {
                 s.set_selection(true)
             }));
         }
-        if let Some(Location::Project(project)) = s.project() {
-            let subject = NoteSubject::Project(project.clone());
-            tools = tools.child(
-                button("project-notes", "Project notes", move |s, tx| {
-                    s.topic = Some(subject.clone());
-                    tx.scroll_to_bottom_instant("thread");
-                })
-                .size(44., 44.)
-                .center()
-                .child(icon(&NOTES, 20.).color(self.blue)),
-            );
+        if s.can_show_project_settings() {
+            tools = tools.child(self.tool_icon("Project settings", &GEAR, |s, tx| s.inspect_project(true, tx)));
         }
         if s.tab == Tab::All {
             tools = tools.child(self.tool_icon("Browse", &BOOKS, |s, _| s.sheet = Some(Sheet::Library)));

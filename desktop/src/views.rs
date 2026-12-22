@@ -629,7 +629,12 @@ fn workspace(s: &Home, cx: &Cx<Home>, t: tok::Theme, accent: Color) -> El {
         let detail = s.detail_with(|key| view.action_target_in(key, tasks.iter().copied()));
         (tasks, detail)
     };
-    let inspecting = multiple || detail.is_some() || s.draft.is_some();
+    let project_inspector = s
+        .org
+        .project()
+        .filter(|_| s.org.inspector_open && s.selection.ids.is_empty());
+    let inspecting =
+        multiple || detail.is_some() || s.draft.is_some() || project_inspector.is_some();
 
     let compact = inspecting && width < 820.;
     let list = col()
@@ -773,6 +778,17 @@ fn workspace(s: &Home, cx: &Cx<Home>, t: tok::Theme, accent: Color) -> El {
             .padding(INSPECTOR_INSET)
             .child(text("Task unavailable. Copy your title before cancelling.").color(t.text));
         root = root.child(editor(panel, s, draft, t, accent));
+    } else if let Some(project) = project_inspector {
+        root = root
+            .child(el().w(1.).fill(t.separator))
+            .child(notes::project_inspector(
+                s,
+                project,
+                t,
+                accent,
+                inspector_width(width),
+                cx.is_reduced_motion(),
+            ));
     }
     root
 }
@@ -1330,8 +1346,15 @@ fn task_row(s: &Home, task: &gtd_core::Task, t: tok::Theme, accent: Color) -> El
         .radius(7.)
         .fill(t.card);
     if !completed {
-        item = bulk::selectable(item, &task.id, s, t, accent)
-            .on_press(move |s: &mut Home, tx: &mut rune::Tx| s.select(key.clone(), tx));
+        item = bulk::selectable(item, &task.id, s, t, accent).on_press(
+            move |s: &mut Home, tx: &mut rune::Tx| {
+                if s.org.project().is_some() && s.selection.single() == Some(&key) {
+                    s.close();
+                } else {
+                    s.select(key.clone(), tx);
+                }
+            },
+        );
     } else {
         item = item.inert();
     }

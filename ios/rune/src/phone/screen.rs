@@ -22,6 +22,7 @@ fn slide(edge: Edge) -> Transition {
 }
 
 const SLIDE_SECONDS: f32 = 0.30;
+const DETAIL_INSET: f32 = 14.;
 
 fn page_motion() -> Curve {
     Curve::tween(SLIDE_SECONDS, Easing::EASE_OUT)
@@ -372,7 +373,14 @@ impl Style {
                     List::Dropped => &TRAY,
                 },
             };
-            page = page.child(self.page_heading(title, glyph));
+            page = page.child(if matches!(s.project(), Some(Location::Project(_))) {
+                button("page", &title, |s, tx| s.inspect_project(false, tx))
+                    .child(icon(glyph, 19.).color(self.blue))
+                    .child(self.label(title.clone(), 22., 650., self.t.text).min_w(0.).shrink().truncate())
+                    .child(icon(&RIGHT, 16.).color(self.blue))
+            } else {
+                self.page_heading(title, glyph)
+            });
         }
         if s.library_home() {
             return page.child(list.child(self.library_home(s, data)));
@@ -859,8 +867,7 @@ impl Style {
             s.expanded_detail = (!expanded).then(|| task_id.clone());
         }).expanded(expanded).min_h(48.).child(self.label("Details", 16., 600., self.t.text))
             .child(space()).child(icon(if expanded { &DOWN } else { &RIGHT }, 16.).color(self.t.text_secondary));
-        let detail_inset = 14.;
-        let mut fields = col().fill(self.t.card).radius(14.).px(detail_inset).child(disclosure);
+        let mut fields = col().fill(self.t.card).radius(14.).px(DETAIL_INSET).child(disclosure);
         if expanded { fields = fields.child(info); }
         let mut body = col()
             .key("thread")
@@ -969,9 +976,7 @@ impl Style {
                 .wrap(),
             );
         }
-        let heading = gtd_core::task_view::task_note_count_label(task.note_count);
-        let heading = self.label(heading, 14., 500., self.t.text_secondary).ml(detail_inset);
-        let (entries, actions) = self.entries(s, heading);
+        let (entries, actions) = self.entries(s, self.note_count_heading(task.note_count));
         col()
             .absolute(0., 0.)
             .w_full()

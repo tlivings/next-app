@@ -54,11 +54,15 @@ python3 -B ios/phone.py SIMULATOR_UDID
 
 Replace `SIMULATOR_UDID` with the identifier beside an available iPhone. Run from the checkout root.
 
+Add `--projects` to exercise the project inspector, note filing, settings and task selection in a disposable simulator library.
+
 ## Your first task
 
 Tap **+** to create a task in the current list or project, or a new conversation in Notes. Library and Search ask where to file a new task. For unfiled **Quick Entry**, touch and hold the Next icon on the iPhone Home Screen and choose **Quick Entry**. Use the circle on a task row to complete it, or open the task to edit its title, filing and reminder. Send notes with Return. Notes in Library groups messages by conversation. Search finds tasks, projects and note text offline.
 
 ## Find your way around
+
+Tap the project title to read and write project notes with **Details** collapsed. The project gear or **View settings → Project settings** opens the same screen with **Details** expanded. Tap the name to rename the project. Change the area or default assignee under **Details**. **Back** returns to the project task list. Each task has its own conversation and draft.
 
 Review keeps the tabs in place and disables **+**. In Activity, switch between **Unseen** and **All activity** to resize the panel to the feed. Pull down at the top of a list or Activity and release after the haptic to refresh. The status appears above the content and closes automatically.
 

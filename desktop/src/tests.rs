@@ -1545,7 +1545,7 @@ fn closing_a_project_during_toolbar_capture_preserves_the_unsaved_draft() {
 }
 
 #[test]
-fn project_completion_is_only_in_the_project_settings_menu() {
+fn project_settings_open_expanded_and_escape_closes_the_inspector() {
     let path = std::env::temp_dir().join(id());
     let db = focus_fixture(&path);
     for width in [540., 780., 850., 1120.] {
@@ -1562,6 +1562,8 @@ fn project_completion_is_only_in_the_project_settings_menu() {
         let [x, y, w, h] = rt.presented("project-settings").unwrap().0;
         let [left, top, _, _] = rt.presented("list").unwrap().0;
         let [right, _, _, _] = rt.presented("details").unwrap().0;
+        let [add_x, _, add_width, _] = rt.presented("open").unwrap().0;
+        assert!(add_x + add_width <= right, "add button at {width}");
         assert!(
             x >= left && x + w <= right && y + h <= top,
             "toolbar at {width}"
@@ -1573,9 +1575,10 @@ fn project_completion_is_only_in_the_project_settings_menu() {
         rt.key(Key::Escape.into());
         rt.frame(0.3);
         assert!(rt.find("complete-project").is_none());
-        assert!(rt.find("details").is_some());
+        assert!(rt.find("project-details").is_none());
+        assert!(rt.state.selection.ids.is_empty());
         click(&mut rt, "project-settings");
-        click(&mut rt, "dismiss-project-settings");
+        click(&mut rt, "close-project-inspector");
         assert!(rt.find("complete-project").is_none());
     }
     drop(db);
@@ -5272,6 +5275,67 @@ fn notes_inline_replies_keep_drafts_separate_across_switches_and_restart() {
 }
 
 #[test]
+fn project_inspector_restores_drafts_and_disclosure_after_task_selection() {
+    let path = std::env::temp_dir().join(id());
+    let db = focus_fixture(&path);
+    let (home, _) = apps(path);
+    let mut rt = home.headless_runtime(SIZE, Env::default());
+    until(&mut rt, |s| s.data.tasks.len() == 3);
+    click(&mut rt, "place-project-Kitchen");
+    click(&mut rt, "task-Window");
+    click(&mut rt, "task-Window");
+    assert!(rt.find("project-details").is_none());
+    click(&mut rt, "project-heading");
+    assert!(rt.find("assign-project").is_none());
+    click(&mut rt, "task-note");
+    enter(&mut rt, "Project draft");
+    click(&mut rt, "task-Window");
+    click(&mut rt, "task-note");
+    enter(&mut rt, "Window draft");
+    click(&mut rt, "task-Window");
+    assert!(rt.find("project-details").is_some());
+    click(&mut rt, "send-note");
+    until(&mut rt, |s| !s.pending);
+    let notes = db.search_notes(Owner, "Project draft").unwrap();
+    assert_eq!(
+        notes[0].subject,
+        gtd_core::NoteSubject::Project("Kitchen".into())
+    );
+    click(&mut rt, &format!("note-{}", notes[0].id));
+    assert!(rt.find("note-inspector").is_some());
+    rt.key(Key::Escape.into());
+    rt.frame(0.3);
+    click(&mut rt, "project-fields");
+    click(&mut rt, "task-Window");
+    click(&mut rt, "send-note");
+    until(&mut rt, |s| !s.pending);
+    assert_eq!(
+        db.search_notes(Owner, "Window draft").unwrap()[0]
+            .task_id
+            .as_deref(),
+        Some("Window")
+    );
+    click(&mut rt, "close");
+    assert!(rt.find("assign-project").is_some());
+    click(&mut rt, "project-area");
+    click(&mut rt, "project-area-Work");
+    until(&mut rt, |s| !s.pending);
+    assert_eq!(
+        db.projects(Owner)
+            .unwrap()
+            .iter()
+            .find(|p| p.id == "Kitchen")
+            .unwrap()
+            .area_id
+            .as_deref(),
+        Some("Work")
+    );
+    click(&mut rt, "project-inspector");
+    click(&mut rt, "project-inspector");
+    assert!(rt.find("assign-project").is_none());
+}
+
+#[test]
 fn notes_project_updates_topics_copy_and_convert() {
     let path = std::env::temp_dir().join(id());
     let db = focus_fixture(&path);
@@ -5281,12 +5345,19 @@ fn notes_project_updates_topics_copy_and_convert() {
     rt.use_clipboard(&clipboard);
     until(&mut rt, |s| s.data.tasks.len() == 3);
     click(&mut rt, "place-project-Kitchen");
+    click(&mut rt, "project-heading");
+    click(&mut rt, "project-actions");
     click(&mut rt, "project-notes");
-    for (button, body) in [
-        ("add-project-note", "Ready for review"),
-        ("new-note", "Width 120"),
-        ("task-note", "Depth 60"),
-    ] {
+    assert!(rt.find("task-composer").is_some());
+    enter(&mut rt, "Ready for review");
+    rt.key(Key::Enter.into());
+    rt.frame(0.016);
+    until(&mut rt, |s| !s.pending);
+    assert_eq!(
+        db.search_notes(Owner, "Ready for review").unwrap()[0].subject,
+        gtd_core::NoteSubject::Project("Kitchen".into())
+    );
+    for (button, body) in [("new-note", "Width 120"), ("task-note", "Depth 60")] {
         click(&mut rt, button);
         if button == "new-note" {
             click(&mut rt, "note-title");
@@ -5345,6 +5416,7 @@ fn notes_project_updates_topics_copy_and_convert() {
     assert_eq!(rt.state.detail().unwrap().title, "Cabinet");
     click(&mut rt, "place-project-Kitchen");
     click(&mut rt, "project-settings");
+    click(&mut rt, "project-actions");
     click(&mut rt, "markdown-project");
     let output = clipboard.text().unwrap();
     assert!(
@@ -5396,7 +5468,13 @@ fn notes_project_update_preserves_search_and_opens_project() {
     let (home, _) = apps(path);
     let mut rt = home.headless_runtime(SIZE, Env::default());
     until(&mut rt, |s| s.data.tasks.len() == 3);
-    for key in ["place-project-Kitchen", "project-notes", "view-search"] {
+    for key in [
+        "place-project-Kitchen",
+        "project-heading",
+        "project-actions",
+        "project-notes",
+        "view-search",
+    ] {
         click(&mut rt, key);
     }
     enter(&mut rt, "Window");
@@ -5418,6 +5496,8 @@ fn notes_project_update_preserves_search_and_opens_project() {
     click(&mut rt, &format!("card-{key}"));
     click(&mut rt, "open-conversation-project");
     assert_eq!(rt.state.org.project().unwrap().id, "Kitchen");
+    click(&mut rt, "project-heading");
+    click(&mut rt, "project-actions");
     click(&mut rt, "project-notes");
     assert_eq!(rt.state.settings().needle(), "window");
 }

@@ -325,6 +325,10 @@ impl Home {
                 .topic
                 .clone()
                 .or_else(|| self.journal.conversation.clone().map(NoteSubject::Task))
+        } else if self.selection.ids.is_empty() && self.org.inspector_open {
+            self.org
+                .project()
+                .map(|p| NoteSubject::Project(p.id.clone()))
         } else {
             self.selection.single().cloned().map(NoteSubject::Task)
         }
@@ -556,8 +560,23 @@ impl Home {
         self.journal.conversation = None;
         self.journal.unseen_only = false;
         self.journal.conversation_open = false;
+        if let Some(id) = self.journal.project.clone()
+            && self.org.projects.iter().any(|p| p.id == id)
+            && !self.pending
+        {
+            self.open_project_thread(id, tx);
+            return;
+        }
         self.sync_conversation();
         self.position_conversation(tx);
+    }
+
+    pub fn open_project_thread(&mut self, id: String, tx: &mut Tx) {
+        if self.pending || self.editing() {
+            return;
+        }
+        self.open_conversation(&NoteSubject::Project(id), tx);
+        tx.focus_when_shown("task-note", false);
     }
 
     pub fn sync_conversation(&mut self) {

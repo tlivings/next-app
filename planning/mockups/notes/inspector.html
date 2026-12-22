@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Next · Project inspector</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e5e9ef;color:#191d23;font:15px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;--blue:#0067cc;--muted:#596270;--line:#e4e7eb}
+button,input{font:inherit;color:inherit;background:none;border:0;padding:0}
+button{cursor:pointer}
+button:hover{color:var(--blue)}
+header,main,footer{max-width:1370px;margin:auto;padding:0 26px}
+header,nav,.row,.bar,.title,.task,.compose,.tabs,.stamp,.peek,.dock,.status{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between;padding-top:25px;padding-bottom:18px;flex-wrap:wrap}
+h1{font-size:24px;letter-spacing:-.7px;margin:0}
+nav{gap:4px;flex-wrap:wrap}
+nav button{font-size:14px;font-weight:550;padding:10px 15px;border-radius:9px}
+nav button[aria-pressed=true]{color:white;background:#223750}
+p{margin:0;color:#465466;line-height:1.5}
+main{display:grid;grid-template-columns:minmax(0,1fr) 352px;gap:30px;align-items:center}
+section{min-width:0}
+.mac,.phone{display:flex;overflow:hidden;background:white;position:relative;box-shadow:0 14px 36px #27384f18,0 1px 3px #27384f21}
+.mac{height:622px;border-radius:13px;font-size:14px}
+.phone{height:740px;border:6px solid #1b2028;border-radius:46px;font-size:16px;flex-direction:column}
+footer{padding-top:18px;padding-bottom:24px;display:flex;justify-content:space-between;gap:20px;align-items:baseline}
+footer button{color:#174f86;white-space:nowrap}
+svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+aside{width:19%;min-width:147px;background:#eaf0f6;display:flex;flex-direction:column;padding:15px 10px;font-size:13px}
+.lights{display:flex;gap:7px;margin:0 4px 22px}
+.lights i{width:11px;height:11px;border-radius:50%;background:#ff6159}
+.lights i+i{background:#ffbd44}.lights i:last-child{background:#2aca4d}
+aside .row{padding:10px 7px;gap:7px}
+aside svg,.title svg,.tools,.blue,.peek svg{color:var(--blue)}
+aside svg{width:16px}
+aside .selected{background:#c7d4e3;border-radius:7px;font-weight:550}
+aside b,.group,.stamp,.sub,small{font-size:12px;color:var(--muted);font-weight:500}
+aside b{padding:17px 7px 6px}
+.grow{flex:1}
+.stack,.thread,.work{display:flex;flex-direction:column;min-width:0;min-height:0}
+.work{flex:1;position:relative}
+.bar{height:54px;flex:none;padding:0 16px;border-bottom:1px solid var(--line);color:var(--muted);gap:13px}
+.title{font-weight:650;letter-spacing:-.3px;font-size:17px;color:#191d23;gap:7px}
+.title span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mac .title{min-width:0}
+.group{padding:15px 17px 5px}
+.task{margin:0 17px;min-height:57px;line-height:1.3;font-weight:500;border-bottom:1px solid #eef0f2;padding:9px 0}
+.task i{height:17px;width:17px;border:1px solid #9fa8b4;border-radius:50%;flex:none}
+.task svg{margin-left:auto;color:#939aa5;width:17px}
+.task.next svg{color:var(--blue);background:#e2effd;border-radius:50%;width:24px;height:24px;padding:4px}
+.thread{background:#f6f7f9;flex:1}
+.thread .bar{font-weight:600;color:#20252c;font-size:15px}
+.thread .bar small{font-weight:400}
+.day{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted);font-size:12px}
+.day:after,.day:before{content:"";flex:1;border-top:1px solid #dde1e7}
+.message{display:flex;gap:10px;margin:0 0 21px;line-height:1.4;overflow-wrap:anywhere}
+.avatar{font-weight:550;font-size:12px;border-radius:50%;background:#dfe3e9;color:#505a6b;width:27px;height:27px;display:grid;place-items:center;flex:none}
+.sam{background:#d9eae6;color:#265e56}
+.stamp{margin-bottom:4px;gap:8px}
+.stamp time{font-weight:400}
+.compose{margin:10px 14px;border:1px solid #c5cad1;border-radius:13px;padding:7px 7px 7px 12px;background:white}
+.compose:focus-within{border-color:var(--blue)}
+input{min-width:0;flex:1;outline:none}
+.send,.plus{color:white;background:var(--blue);width:30px;height:30px;border-radius:50%;display:grid;place-items:center}
+.send:hover{color:white;background:#005ab7}
+.send:disabled{background:#e3e6ea;color:#687180;cursor:default}
+.hint{text-align:center;color:var(--muted);font-size:12px;padding-bottom:13px}
+.dock{padding:4px 13px 17px;gap:9px;margin-top:auto}
+.dock .row{flex:1;border:1px solid var(--line);border-radius:30px;padding:5px;box-shadow:0 2px 10px #27384f10;gap:1px}
+.dock span{flex:1;display:grid;justify-items:center;gap:2px;font-size:10px;font-weight:600;padding:5px 0}
+.dock .blue{background:#e2effd;border-radius:24px}
+.plus{width:49px;height:49px}
+.plus svg{width:26px;height:26px}
+
+.status{font-weight:650;font-size:14px;padding:12px 24px 10px;justify-content:space-between}
+.status i{position:absolute;left:50%;transform:translateX(-50%);background:#16191e;width:92px;height:24px;border-radius:20px}
+.phone .bar{height:46px;border:none;padding:0 17px;gap:19px;color:#1d2228}
+.phone .bar svg{width:21px;height:21px}
+.phone .work>.title{padding:9px 16px 10px;font-size:22px;letter-spacing:-.65px}
+.phone .title button{font-size:22px}
+.phone .compose{padding:0;border:none;margin:7px 14px 12px;background:none}
+.phone .compose input{border-radius:22px;padding:12px 14px}
+.phone .send{width:43px;height:43px}
+.phone .message{font-size:15px}
+.mac{height:660px}
+.mac .thread{flex:none;width:39%;border-left:1px solid var(--line)}
+.phone .thread{border:none;background:#f6f7f9}
+.phone .status{background:#f6f7f9}
+.phone.list .status{background:white}
+.bar button,.title button,.field,.disclose,.caption{display:flex;align-items:center;gap:8px}
+.bar button{min-height:32px;font-size:14px}
+.bar button.active{background:#e1edfb;color:var(--blue);border-radius:7px;padding:5px}
+.bar .title{font-size:17px}
+.phone .bar button{font-size:16px;min-height:44px}
+.phone .title{width:100%}
+.title button{font-size:inherit;font-weight:inherit;letter-spacing:inherit}
+.title button svg{width:15px}
+.mac .title svg{width:16px}
+.mac .bar{gap:10px}
+.task{text-align:left;padding:10px;margin:0 8px;border-radius:8px}
+.task[aria-pressed=true]{background:#dcecff;color:#004c99;border-color:transparent}
+.task:hover{background:#ebf3fb}
+.phone .task{margin:0 7px;font-size:16px;min-height:58px}
+.leftover{flex:1;cursor:default}
+.thread .bar{font-weight:500;color:var(--muted);font-size:13px}
+.thread .bar button{color:var(--blue)}
+.thread .bar button:hover{text-decoration:underline}
+.content{overflow:auto;min-height:0;flex:1;padding:0 17px}
+h2{margin:17px 0 6px;font-size:22px;letter-spacing:-.6px;line-height:1.22;overflow-wrap:anywhere}
+h2 label{display:flex;align-items:center;gap:8px;cursor:text}
+h2 input{width:100%;letter-spacing:inherit;text-overflow:ellipsis}
+h2 input:focus{box-shadow:0 1px var(--blue)}
+h2 svg{color:var(--muted);width:16px}
+.phone h2{font-size:23px;margin-top:10px}
+.context{font-size:14px;color:var(--muted);margin-bottom:18px}
+.details{background:white;border-radius:13px;padding:0 13px;margin:16px 0 20px}
+.disclose,.field{width:100%;min-height:41px;text-align:left}
+.phone .disclose,.phone .field{min-height:48px;font-size:15px}
+.disclose,.caption{font-weight:600}
+.field{border-top:1px solid #edf0f3;font-size:14px}
+.field svg,.disclose svg{color:var(--muted);width:17px}
+.field select,.field span,.field input{color:#586576;background:none;border:0;font:inherit;margin-left:auto;text-align:right;max-width:53%;min-width:0;flex:none}
+.field select{cursor:pointer}
+.field input:focus{outline:1px solid var(--blue)}
+.caption{font-size:15px;gap:7px;margin-bottom:18px}
+.caption small{font-size:14px}
+.phone .caption{font-size:17px}
+.phone .message{margin-bottom:20px}
+.bottom{border-top:1px solid var(--line);padding:2px 0 0}
+.phone .bottom{padding:6px 0 3px}
+.phone input[placeholder]{background:white}
+.home{width:115px;height:4px;border-radius:3px;background:#202328;margin:5px auto 8px}
+footer{font-size:14px}
+footer p{flex:1}
+footer p:last-child{max-width:352px}
+nav button{padding:9px 12px}
+@media(max-width:1140px){main{grid-template-columns:1fr}.phone{width:min(100%,352px);margin:auto}.mac{max-width:980px;width:100%;margin:auto}}
+@media(max-width:880px){aside{display:none}.mac .thread{width:46%}main,header,footer{padding-left:12px;padding-right:12px}.mac .bar{gap:6px}}
+@media(max-width:680px){.phone{order:-1}.mac{overflow:auto}.mac .thread{min-width:325px}.mac .work{min-width:342px}nav button{font-size:13px;padding:8px}footer{flex-direction:column}}
+</style>
+<header><h1>Project inspector</h1><nav aria-label="Preview state"></nav><button id="reset">Reset demo</button></header>
+<main><section class="mac" aria-label="Mac"></section><section class="phone" aria-label="iPhone"></section></main>
+<footer><p></p><p></p></footer>
+<script>
+const paths={
+ folder:'M3 5h7l2 3h9v12H3z',up:'M12 20V4m-7 7 7-7 7 7',plus:'M3 12h18M12 3v18',
+ back:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',search:'M17 17l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+ note:'M3 4h18v13H9l-6 4zM7 9h10M7 13h6',list:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',
+ tune:'M2 6h4m4 0h12M6 4h4v4H6zM2 17h12m4 0h4m-8-2h4v4h-4z',
+ pulse:'M2 12h5l3-7 4 14 3-7h5',books:'M3 5h4v15H3zM8 3h4v17H8zM14 5l4-1 4 15-4 1z',
+ review:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-2 6-6 2 2-6z',
+ more:'M4 12h.1m7.9 0h.1m7.9 0h.1',bell:'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20h4',
+ check:'M3 5l2 2 4-4M12 5h9M3 15l2 2 4-4M12 15h9'}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
+const seed=[['You','Yesterday, 4:18 PM','Keep the existing layout. The sink stays under the window.'],['Sam','9:12 AM','Cabinets arrive Friday between 9 and 11.'],['You','9:26 AM','I’ll be there to let them in.']]
+const tasks=['Measure the kitchen window','Call the cabinet maker','Compare installation quotes','Choose tile samples']
+const mac=document.querySelector('.mac'),phone=document.querySelector('.phone')
+const escapeText=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const sidebar='<aside><div class="lights"><i></i><i></i><i></i></div><strong class="row">Everything</strong><b>Library</b>'+
+ ['All tasks','Next','Reminders','Notes','Review'].map((t,i)=>'<div class="row">'+icon(['list','up','bell','note','review'][i])+t+'</div>').join('')+
+ '<b>Projects</b>'+['Kitchen remodel','Learn Rust','Spring launch'].map((t,i)=>'<div class="row '+(i?'':'selected')+'">'+icon('folder')+t+'</div>').join('')+'<div class="grow"></div><div class="row">'+icon('tune')+'Settings</div></aside>'
+const dock='<div class="dock"><div class="row">'+['Next','Review','Library','Search'].map((t,i)=>'<span class="'+(i===2?'blue':'')+'">'+icon(['up','review','books','search'][i])+t+'</span>').join('')+'</div><div class="plus">'+icon('plus')+'</div></div>'
+
+Object.assign(paths,{
+ panel:'M3 4h18v16H3zM14 4v16',close:'M6 6l12 12M18 6 6 18',down:'M6 9l6 6 6-6',
+ person:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',
+ grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ edit:'M4 16L17 3l4 4-13 13-5 1zM14 6l4 4'
+})
+const examples=['Closed','Expanded','Collapsed','Select task','Deselect task']
+const model=()=>({name:'Kitchen remodel',area:'Home',owner:'Trevor',notes:[seed.slice(),
+ [['You','8:20 AM','Measure inside the frame, above the sink.']],
+ [['You','10:04 AM','Ask about the pull-out pantry.'],['Sam','10:16 AM','The opening needs to be at least 18 inches.']],
+ [],[]]})
+let data=model()
+const state=()=>({open:false,expanded:true,task:0,fields:false,drafts:{},scroll:{}})
+const devices=new Map([[mac,state()],[phone,state()]])
+function preset(i){
+ devices.forEach((s,host)=>{
+  s.open=i!==0&&(host===mac||i<3)
+  s.expanded=i<2
+  s.task=i===3?2:0
+  s.fields=false
+  s.scroll={}
+ })
+ paint(i)
+}
+function list(s,mobile){
+ const heading='<button class="title" data-do="project" title="Project details and notes">'+icon('folder')+'<span>'+escapeText(data.name)+'</span>'+icon('right')+'</button>'
+ const settings='<button class="blue" data-do="settings" aria-label="Project settings" title="Project settings">'+icon('tune')+'Settings</button>'
+ const toolbar=mobile?'<div class="bar">'+icon('back')+'<div class="grow"></div>'+icon('check')+icon('pulse')+settings+'</div><div class="title">'+heading+'</div>':
+ '<div class="bar">'+heading+'<div class="grow"></div>'+settings+'<button data-do="toggle" class="'+(s.open||s.task?'active':'')+'" aria-label="Toggle inspector" title="Toggle inspector">'+icon('panel')+'</button>'+icon('plus')+'</div>'
+ return '<div class="work">'+toolbar+tasks.map((t,i)=>(i%2?'':'<div class="group">'+(i?'Everything else':'Next')+'</div>')+
+ '<button class="task '+(i<2?'next':'')+'" data-task="'+(i+1)+'" aria-pressed="'+(s.task===i+1)+'"><i></i>'+t+icon('up')+'</button>').join('')+
+ '<div class="leftover" data-do="clear"></div>'+(mobile?dock:'')+'</div>'
+}
+function field(symbol,label,value){
+ return '<label class="field">'+icon(symbol)+label+value+'</label>'
+}
+function select(key,values){
+ return '<select data-key="'+key+'">'+values.map(v=>'<option '+(data[key]===v?'selected':'')+'>'+v+'</option>').join('')+'</select>'
+}
+function inspector(s,mobile){
+ const id=s.task,project=!id,expanded=project?s.expanded:s.fields
+ const notes=data.notes[id]
+ const back='<button data-do="close" aria-label="'+(mobile?'Back to tasks':project?'Close inspector':'Deselect task')+'">'+icon(mobile?'back':'close')+(mobile?'Tasks':'')+'</button>'
+ const bar=mobile?back+'<div class="grow"></div>'+icon('more')+icon('pulse'):
+ (project?icon('folder')+'Project':icon('check')+'Task')+'<div class="grow"></div>'+icon('more')+back
+ const meta=project?escapeText(data.area)+' · 4 open tasks':(id<=2?'<span class="blue">↑ Next</span> · ':'')+escapeText(data.name)
+ const fields=project?
+ field('grid','Area',select('area',['Home','Work','None']))+
+ field('person','Default assignee',select('owner',['Trevor','Sam','Unassigned'])):
+ field('folder','Project','<span>'+escapeText(data.name)+'</span>')+
+ field('grid','Area','<span>'+data.area+'</span>')+
+ field('person','Assigned to','<span>'+data.owner+'</span>')
+ const messages=notes.map(([who,time,body])=>(time==='9:12 AM'?'<div class="day">Today</div>':'')+
+ '<div class="message"><div class="avatar '+(who==='Sam'?'sam':'')+'">'+who[0]+'</div><div><div class="stamp">'+who+'<time>'+time+'</time></div>'+escapeText(body)+'</div></div>').join('')
+ const label=project?'project':'task'
+ const heading=project?'<label><input data-key="name" aria-label="Project name">'+icon('edit')+'</label>':escapeText(tasks[id-1])
+ return '<div class="thread"><div class="bar">'+bar+'</div><div class="content"><h2>'+heading+'</h2><div class="context">'+meta+'</div>'+
+ '<div class="details"><button class="disclose" data-do="details" aria-expanded="'+expanded+'">Details<div class="grow"></div>'+icon(expanded?'down':'right')+'</button>'+(expanded?fields:'')+'</div>'+
+ '<div class="caption">Notes <small>'+notes.length+'</small></div>'+(messages||'<p>No notes yet</p>')+'</div>'+
+ '<div class="bottom"><form class="compose"><input aria-label="Add a '+label+' note" placeholder="Add a '+label+' note…" autocomplete="off"><button class="send" aria-label="Send">'+icon('up')+'</button></form>'+
+ (mobile?'<div class="home"></div>':'<div class="hint">↵ &nbsp; Add note</div>')+'</div></div>'
+}
+function draw(host,s){
+ const mobile=host===phone,show=s.open||s.task
+ const status='<div class="status">9:41<i></i><span>▴▴　▰</span></div>'
+ host.classList.toggle('list',!show)
+ host.innerHTML=(mobile?status:sidebar.replace('Kitchen remodel',()=>escapeText(data.name)))+
+ (mobile&&show?'':list(s,mobile))+(show?inspector(s,mobile):'')
+ if(!show)return
+ const name=host.querySelector('[data-key=name]')
+ if(name)name.value=data.name
+ const box=host.querySelector('.compose input')
+ box.value=s.drafts[s.task]||''
+ host.querySelector('.send').disabled=!box.value.trim()
+ const content=host.querySelector('.content')
+ content.scrollTop=s.scroll[s.task]||0
+ content.onscroll=()=>{if(content.isConnected)s.scroll[s.task]=content.scrollTop}
+}
+function paint(index){
+ document.querySelector('nav').innerHTML=examples.map((label,i)=>'<button data-step="'+i+'" aria-pressed="'+(i===index)+'">'+label+'</button>').join('')
+ devices.forEach((s,h)=>draw(h,s))
+ const a=devices.get(mac),b=devices.get(phone)
+ document.querySelector('footer p').textContent='Mac · '+(a.task?'Click the selected row again or press Esc to '+(a.open?'restore project notes.':'close the inspector.'):a.open?'Select a task to replace the project inspector. Click × to hide the inspector.':'Click the project title to open notes, or Settings to expand the details.')
+ document.querySelector('footer p:last-child').textContent='iPhone · '+(b.task||b.open?'Tap ‹ Tasks or swipe back to return to the list.':'Tap a task or the project title to open its details.')
+}
+function act(host,action,task){
+ const s=devices.get(host)
+ if(task)s.task=s.task===task?0:task
+ if(action==='details'){
+  if(s.task)s.fields=!s.fields
+  else s.expanded=!s.expanded
+  s.scroll[s.task]=0
+ }
+ if(action==='settings'||action==='project'){
+  s.open=true;s.task=0
+  if(action==='settings'){s.expanded=true;s.scroll[0]=0}
+ }
+ if(action==='close'||action==='toggle'){
+  if(s.task)s.task=0
+  else s.open=!s.open
+ }
+ if(action==='clear')s.task=0
+ paint()
+}
+document.onclick=e=>{
+ const target=e.target.closest('[data-do],[data-task],[data-step],#reset')
+ if(!target)return
+ if(target.id==='reset'){data=model();devices.forEach((s,h)=>devices.set(h,state()));preset(1);return}
+ if(target.dataset.step!==undefined){
+  const step=Number(target.dataset.step)
+  if(step===3||step===4){
+   devices.forEach((s,h)=>{
+    if(h===phone)s.open=false
+    s.task=step===3?2:0
+   })
+   paint(step)
+  }else preset(step)
+  return
+ }
+ act(target.closest('section'),target.dataset.do,Number(target.dataset.task))
+}
+document.onchange=e=>{
+ const key=e.target.dataset.key
+ if(!key)return
+ data[key]=e.target.value.trim()||data[key]
+ paint()
+}
+document.onkeydown=e=>{
+ if(e.key==='Escape'){
+  const host=e.target.closest('section')||mac
+  const s=devices.get(host)
+  if(s.open||s.task)act(host,'close')
+ }
+ if(e.key==='Enter'&&e.target.dataset.key==='name')e.target.blur()
+}
+document.oninput=e=>{
+ if(!e.target.closest('form'))return
+ const s=devices.get(e.target.closest('section'))
+ s.drafts[s.task]=e.target.value
+ e.target.form.querySelector('button').disabled=!e.target.value.trim()
+}
+document.onsubmit=e=>{
+ e.preventDefault()
+ const host=e.target.closest('section'),s=devices.get(host),body=s.drafts[s.task]?.trim()
+ if(!body)return
+ data.notes[s.task].push(['You','Now',body])
+ s.drafts[s.task]=''
+ paint()
+ const content=host.querySelector('.content')
+ content.scrollTop=content.scrollHeight
+ host.querySelector('.compose input').focus({preventScroll:true})
+}
+let start
+phone.ontouchstart=e=>{start=e.touches[0].clientX-phone.getBoundingClientRect().left}
+phone.ontouchend=e=>{
+ if(start<40&&e.changedTouches[0].clientX-phone.getBoundingClientRect().left-start>70&&!phone.classList.contains('list'))act(phone,'close')
+}
+preset(1)
+</script>
+</html>

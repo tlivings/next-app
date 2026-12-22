@@ -9,7 +9,7 @@ pub(super) static SEARCH: Icon = Icon {
     view: 24.,
     body: r#"<circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16L22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>"#,
 };
-static MORE: Icon = Icon {
+pub(super) static MORE: Icon = Icon {
     name: "project-settings",
     view: 24.,
     body: r#"<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7 12h.1M12 12h.1M17 12h.1" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>"#,
@@ -80,23 +80,44 @@ pub(super) fn toolbar(s: &Home, t: tok::Theme, accent: Color, compact: bool) -> 
         View::All => ("All tasks", &icons::ALL),
         _ => (s.org.heading().unwrap_or("Project"), &icons::FOLDER),
     };
-    let mut heading = row().grow(1.).min_w(0.).center_y().gap(7.)
-        .child(icon(symbol, 16.).color(accent).shrink_by(0.)).child(
-        text(title)
-            .key("view-title")
-            .min_w(0.)
-            .shrink()
-            .truncate()
-            .font(rune::TextStyle::new(18., 600.))
-            .color(t.text),
-    );
+    let mut heading = row()
+        .grow(1.)
+        .min_w(0.)
+        .center_y()
+        .gap(7.)
+        .child(icon(symbol, 16.).color(accent).shrink_by(0.))
+        .child(
+            text(title)
+                .key("view-title")
+                .min_w(0.)
+                .shrink()
+                .truncate()
+                .font(rune::TextStyle::new(18., 600.))
+                .color(t.text),
+        );
     let area = s
         .org
         .project()
         .map(|p| &p.area_id)
         .or_else(|| s.org.completed_project().map(|p| &p.area_id));
-    if let Some(name) = area.and_then(|id| visible_area_name(s, id)) {
+    let inspecting =
+        matches!(view, View::Project(_)) && (s.org.inspector_open || !s.selection.ids.is_empty());
+    if let Some(name) = area.and_then(|id| visible_area_name(s, id))
+        && !inspecting
+    {
         heading = heading.child(heading_area(name, "area-label-heading", t));
+    }
+    if matches!(view, View::Project(_)) && !s.review.active {
+        heading = heading
+            .key("project-heading")
+            .role("button")
+            .label("Project details and notes")
+            .focusable(true)
+            .hover(t.hover)
+            .radius(6.)
+            .h(32.)
+            .child(icon(&icons::RIGHT, 13.).color(accent))
+            .on_press(|s: &mut Home, tx: &mut Tx| s.inspect_project(false, tx));
     }
     let mut header = row().h(56.).window_drag_only().center_y().gap(5.);
     if s.controls.sidebar_hidden {
@@ -109,6 +130,10 @@ pub(super) fn toolbar(s: &Home, t: tok::Theme, accent: Color, compact: bool) -> 
         .px(14.)
         .fill(t.card)
         .border_sides([0., 0., 1., 0.], t.separator);
+    if compact && matches!(view, View::Project(_)) && !s.review.active {
+        bar = bar.child(header.h(40.));
+        header = row().center_y().h(40.).gap(2.).child(el().grow(1.));
+    }
     let action = match view {
         _ if s.selection.bulk() || view == View::Notes && s.journal.picked.is_some() => None,
         View::Notes
@@ -208,12 +233,21 @@ pub(super) fn toolbar(s: &Home, t: tok::Theme, accent: Color, compact: bool) -> 
             SortMode::Updated => "Updated",
             SortMode::Custom => "Custom",
         };
-        let caption = if compact || settings.expanded {
+        let caption = if compact || settings.expanded || inspecting {
             "Sort"
         } else {
             label
         };
-        header = header.child(
+        let sort = if compact && matches!(view, View::Project(_)) {
+            tool(
+                "sort",
+                "Sort tasks",
+                &NOTE_SORT,
+                s.controls.menu == Some(Menu::Sort),
+                t,
+                accent,
+            )
+        } else {
             button(
                 "sort",
                 &format!("{caption} ⌄"),
@@ -221,17 +255,19 @@ pub(super) fn toolbar(s: &Home, t: tok::Theme, accent: Color, compact: bool) -> 
                 Color::TRANSPARENT,
             )
             .px(6.)
-            .label(format!("Sort by {label}"))
-            .help(format!("Change task order. Currently sorted by {label}."))
-            .on_press(|s: &mut Home, tx: &mut Tx| {
-                if !s.pending && !s.editing() {
-                    tx.blur();
-                    s.controls.menu = Some(Menu::Sort);
-                }
-            }),
+        };
+        header = header.child(
+            sort.label(format!("Sort by {label}"))
+                .help(format!("Change task order. Currently sorted by {label}."))
+                .on_press(|s: &mut Home, tx: &mut Tx| {
+                    if !s.pending && !s.editing() {
+                        tx.blur();
+                        s.controls.menu = Some(Menu::Sort);
+                    }
+                }),
         );
     }
-    if let View::Project(id) | View::Completed(id) = &view {
+    if let View::Completed(id) = &view {
         let id = id.clone();
         header = header.child(
             tool(
@@ -246,22 +282,27 @@ pub(super) fn toolbar(s: &Home, t: tok::Theme, accent: Color, compact: bool) -> 
         );
     }
     if matches!(view, View::Project(_)) {
-        header = header.child(
-            tool(
-                "project-settings",
-                "Project settings",
-                &MORE,
-                s.controls.menu == Some(Menu::Project),
-                t,
-                accent,
+        header = header
+            .child(
+                button("project-settings", "Settings", accent, Color::TRANSPARENT)
+                    .label("Project settings")
+                    .help("Project settings")
+                    .px(4.)
+                    .on_press(|s: &mut Home, tx: &mut Tx| s.inspect_project(true, tx)),
             )
-            .on_press(|s: &mut Home, tx: &mut Tx| {
-                tx.blur();
-                s.controls.menu = Some(Menu::Project);
-            }),
-        );
+            .child(
+                tool(
+                    "project-inspector",
+                    "Toggle inspector",
+                    &icons::INSPECTOR,
+                    s.org.inspector_open || !s.selection.ids.is_empty(),
+                    t,
+                    accent,
+                )
+                .on_press(Home::toggle_inspector),
+            );
     }
-    let inline = !compact;
+    let inline = !compact && !inspecting;
     let expanded = settings.expanded || !settings.query.text.is_empty();
     if !notes && (!expanded || compact) {
         header = header.child(
@@ -441,7 +482,7 @@ pub(super) fn popup(
         Menu::CopyConversation => "copy-conversation",
         Menu::Sort => "sort",
         Menu::Context(..) => "selection-context",
-        Menu::Project => "project-settings",
+        Menu::Project => "project-actions",
         Menu::Filters => "filters",
     };
     let menu = col()
@@ -450,7 +491,7 @@ pub(super) fn popup(
             Menu::Sort => "sort-menu",
             Menu::Context(..) => "bulk-menu",
             Menu::Filters => "filter-menu",
-            Menu::Project => "project-settings-menu",
+            Menu::Project => "project-actions-menu",
         })
         .w(226.)
         .padding(7.)
@@ -572,19 +613,10 @@ pub(super) fn popup(
                     .on_press(|s: &mut Home, tx: &mut Tx| s.copy_project(true, tx)),
             )
             .child(
-                item("rename-project", "Rename project…", &icons::RENAME)
-                    .on_press(|s: &mut Home, tx: &mut Tx| s.change_project(true, tx)),
-            )
-            .child(
-                item("assign-project", "Default assignee…", &icons::ASSIGN)
-                    .on_press(|s: &mut Home, tx: &mut Tx| s.change_project(false, tx)),
-            )
-            .child(el().h(1.).fill(t.separator))
-            .child(
-                item("complete-project", "Complete project", &icons::COMPLETE).on_press(
-                    |s: &mut Home| {
+                item("project-notes", "Browse all project notes", &icons::FOLDER).on_press(
+                    |s: &mut Home, tx: &mut Tx| {
                         s.controls.menu = None;
-                        s.complete_project();
+                        s.browse_project(s.org.project().map(|p| p.id.clone()), tx)
                     },
                 ),
             )

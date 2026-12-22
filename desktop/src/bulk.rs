@@ -180,6 +180,7 @@ impl Home {
     }
 
     fn focus_row(&mut self, keyboard: bool, tx: &mut Tx) {
+        self.org.choosing_project_area = false;
         let Some(key) = &self.selection.focus else {
             return;
         };

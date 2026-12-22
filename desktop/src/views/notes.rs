@@ -95,12 +95,7 @@ pub(super) fn browse(s: &Home, t: tok::Theme, accent: Color, inspecting: bool) -
                     .px(4.)
                     .help("Add a note directly to this project")
                     .on_press(move |s: &mut Home, tx: &mut rune::Tx| {
-                        if s.pending || s.editing() {
-                            return;
-                        }
-                        s.journal.picked = None;
-                        s.open_conversation(&gtd_core::NoteSubject::Project(project.clone()), tx);
-                        tx.focus_when_shown("task-note", false);
+                        s.open_project_thread(project.clone(), tx);
                     }),
             );
         }
@@ -126,7 +121,7 @@ pub(super) fn browse(s: &Home, t: tok::Theme, accent: Color, inspecting: bool) -
         let message = if s.journal.unseen_only {
             "No unseen conversations"
         } else if s.journal.project.is_some() && !s.settings().active() {
-            "Add a project update or start a new note with +."
+            "Write in the project conversation or use + for a separate note."
         } else if !s.settings().active() {
             "Add a note here or from a task."
         } else {
@@ -272,6 +267,220 @@ fn note_card(s: &Home, note: &NoteRecord, t: tok::Theme, accent: Color) -> El {
     bulk::selectable(card, &note.id, s, t, accent).child(preview.grow(1.).min_w(0.))
 }
 
+pub(super) fn project_inspector(
+    s: &Home,
+    project: &gtd_core::Project,
+    t: tok::Theme,
+    accent: Color,
+    width: f32,
+    reduced_motion: bool,
+) -> El {
+    if s.journal.selected.is_some() && (s.note_detail().is_some() || s.journal.composer.is_some()) {
+        return inspector(s, t, accent, width, reduced_motion);
+    }
+    let subject = gtd_core::NoteSubject::Project(project.id.clone());
+    let entries = s
+        .journal
+        .records
+        .iter()
+        .filter(|n| n.subject == subject && !n.title_only);
+    let count = entries.clone().count();
+    let header = row()
+        .center_y()
+        .h(56.)
+        .px(INSPECTOR_INSET)
+        .gap(5.)
+        .border_sides([0., 0., 1., 0.], t.separator)
+        .child(
+            jump_to_newest(s, accent)
+                .unwrap_or_else(|| text("Project").font(type_::LABEL).color(t.text_secondary)),
+        )
+        .child(el().grow(1.))
+        .child(
+            controls::tool(
+                "project-actions",
+                "Project actions",
+                &controls::MORE,
+                false,
+                t,
+                accent,
+            )
+            .on_press(|s: &mut Home| s.controls.menu = Some(crate::controls::Menu::Project)),
+        )
+        .child(
+            button("close-project-inspector", "×", accent, Color::TRANSPARENT)
+                .label("Close project inspector")
+                .px(8.)
+                .on_press(Home::toggle_inspector),
+        );
+    let area = s
+        .org
+        .areas
+        .iter()
+        .find(|a| Some(&a.id) == project.area_id.as_ref())
+        .map_or("No area", |a| a.name.as_str());
+    let body = col()
+        .key("details-scroll")
+        .grow(1.)
+        .min_h(0.)
+        .shrink()
+        .px(INSPECTOR_INSET)
+        .py(18.)
+        .gap(14.)
+        .scroll(ScrollSpec::default())
+        .child(
+            row()
+                .key("rename-project")
+                .role("button")
+                .label("Rename project")
+                .focusable(true)
+                .center_y()
+                .gap(8.)
+                .hover(t.hover)
+                .child(
+                    text(&project.name)
+                        .min_w(0.)
+                        .grow(1.)
+                        .wrap_anywhere()
+                        .font(TASK_TITLE)
+                        .color(t.text),
+                )
+                .child(icons::glyph(&icons::RENAME, t.text_secondary))
+                .on_press(|s: &mut Home, tx: &mut rune::Tx| s.change_project(true, tx)),
+        )
+        .child(
+            text(format!(
+                "{area} · {} open task{}",
+                project.count,
+                if project.count == 1 { "" } else { "s" }
+            ))
+            .font(type_::LABEL)
+            .color(t.text_secondary)
+            .wrap_anywhere(),
+        )
+        .child(project_fields(s, project, area, t, accent));
+    let body = history(
+        body,
+        s,
+        thread_heading(s, None, count, t, accent),
+        entries,
+        None,
+        t,
+        accent,
+    );
+    inspector_panel(col().key("project-details"), reduced_motion)
+        .w(width)
+        .h_full()
+        .fill(t.bg)
+        .child(header)
+        .child(history_scroll(body))
+        .child(
+            thread_composer(s, &subject, None, t, accent)
+                .border_sides([1., 0., 0., 0.], t.separator),
+        )
+}
+
+fn project_fields(s: &Home, p: &gtd_core::Project, area: &str, t: tok::Theme, accent: Color) -> El {
+    let expanded = s.org.inspector_expanded;
+    let mut fields = col().fill(t.card).radius(10.).px(10.).child(
+        row()
+            .key("project-fields")
+            .role("button")
+            .label("Details")
+            .focusable(true)
+            .h(40.)
+            .center_y()
+            .hover(t.hover)
+            .child(text("Details").font(type_::BODY).color(t.text).grow(1.))
+            .child(icons::glyph(
+                if expanded {
+                    &icons::DOWN
+                } else {
+                    &icons::RIGHT
+                },
+                t.text_secondary,
+            ))
+            .on_press(|s: &mut Home| {
+                s.org.inspector_expanded = !s.org.inspector_expanded;
+                s.org.choosing_project_area = false;
+            }),
+    );
+    if !expanded {
+        return fields;
+    }
+    let field = |key: &str, name: &str, value: &str, glyph| {
+        row()
+            .key(key)
+            .role("button")
+            .label(format!("{name}, {value}"))
+            .focusable(true)
+            .h(40.)
+            .gap(5.)
+            .center_y()
+            .hover(t.hover)
+            .border_sides([1., 0., 0., 0.], t.separator)
+            .child(rune::icon(glyph, 14.).color(t.text_secondary))
+            .child(text(name).font(type_::LABEL).color(t.text))
+            .child(el().grow(1.))
+            .child(
+                text(value)
+                    .min_w(0.)
+                    .shrink()
+                    .truncate()
+                    .font(type_::LABEL)
+                    .color(accent)
+                    .help(value),
+            )
+    };
+    fields = fields.child(
+        field("project-area", "Area", area, &icons::GRID)
+            .on_press(|s: &mut Home| s.org.choosing_project_area = !s.org.choosing_project_area),
+    );
+    if s.org.choosing_project_area {
+        for choice in std::iter::once(None).chain(s.org.areas.iter().map(Some)) {
+            let destination = choice.map(|a| a.id.clone());
+            let project = p.id.clone();
+            fields = fields.child(
+                button(
+                    &format!("project-area-{}", choice.map_or("none", |a| &a.id)),
+                    choice.map_or("No area", |a| &a.name),
+                    accent,
+                    Color::TRANSPARENT,
+                )
+                .on_press(move |s: &mut Home| {
+                    if !s.pending {
+                        s.org.choosing_project_area = false;
+                        s.drop_project(project.clone(), destination.clone());
+                    }
+                }),
+            );
+        }
+    }
+    fields
+        .child(
+            field(
+                "assign-project",
+                "Default assignee",
+                p.assignment.as_deref().unwrap_or("Unassigned"),
+                &icons::ASSIGN,
+            )
+            .on_press(|s: &mut Home, tx: &mut rune::Tx| s.change_project(false, tx)),
+        )
+        .child(
+            button(
+                "complete-project",
+                "Complete project",
+                if p.count == 0 {
+                    accent
+                } else {
+                    t.text_secondary
+                },
+                Color::TRANSPARENT,
+            )
+            .on_press(Home::complete_project),
+        )
+}
+
 pub(super) fn task_composer(s: &Home, task: &gtd_core::Task, t: tok::Theme, accent: Color) -> El {
     thread_composer(
         s,
@@ -296,7 +505,14 @@ fn thread_composer(
     let input = text_input(body, type_::BODY)
         .key("task-note")
         .label("Add a note")
-        .placeholder("Add a note…", t.text_secondary)
+        .placeholder(
+            if matches!(subject, gtd_core::NoteSubject::Project(_)) {
+                "Add a project note…"
+            } else {
+                "Add a note…"
+            },
+            t.text_secondary,
+        )
         .color(t.text)
         .wrap_anywhere()
         .w_full()
@@ -398,20 +614,12 @@ fn thread_heading(
     t: tok::Theme,
     accent: Color,
 ) -> El {
-    let label = if task.is_some() {
-        gtd_core::task_view::task_note_count_label(count)
-    } else {
-        format!("Notes   {count}")
-    };
+    let label = gtd_core::task_view::task_note_count_label(count);
     let mut heading = row()
         .center_y()
         .gap(8.)
         .flex_wrap()
-        .child(
-            text(label)
-                .font(type_::LABEL)
-                .color(t.text_secondary),
-        )
+        .child(text(label).font(type_::LABEL).color(t.text_secondary))
         .child(el().grow(1.));
     if s.journal.browsing {
         heading = heading.child(

@@ -113,7 +113,9 @@ Offer immediate undo for Next changes, shelving and dropping. Restore previous p
 
 In Mac Notes, sort conversations by last update, creation, title or project in either direction. Search and filter by type, project, author, mention, task status and local date. Keep the conversation's order independent of which entries match. Keep history chronological. Offer Jump to newest at the top of scrollable task and Notes histories, even when all entries are seen.
 
-Quick entry starts in Task mode. Switch to Note to keep the text, optionally add a title and choose where to file it. Save with ⌘Return. In Notes, ⌘N starts a topic. ⇧⌘N opens a note from a task list. In a project, open Project notes to see its conversations. Add update writes to the shared project timeline. New note starts a separate topic. Neither creates work or blocks closing the project.
+Quick entry starts in Task mode. Switch to Note to keep the text, optionally add a title and choose where to file it. Save with ⌘Return. In Notes, ⌘N starts a topic. ⇧⌘N opens a note from a task list. Add update writes to the shared project timeline. New note starts a separate topic. Neither creates work or blocks closing the project.
+
+Open a project title to see its timeline and composer with Details collapsed. Project settings opens the same inspector with Details expanded. On Mac the inspector can close. Selecting a task temporarily replaces the project inspector and deselecting restores its previous state. On iPhone the project and task details each return to the task list. Keep the composer visible while scrolling either history.
 
 Convert to Note keeps an open or Maybe Later task’s title and entries as reference material. Remove the work from lists, clear its assignment and cancel reminders. Undo restores the prior state if the history and schedule are still valid. Convert to Task starts open without a reminder or Next flag and uses normal assignment inheritance. Direct project updates stay with their project.
 

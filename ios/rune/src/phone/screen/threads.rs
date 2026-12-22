@@ -339,6 +339,11 @@ impl Style {
         list
     }
 
+    pub(super) fn note_count_heading(&self, count: usize) -> El {
+        let label = gtd_core::task_view::task_note_count_label(count);
+        self.label(label, 14., 500., self.t.text_secondary).ml(DETAIL_INSET)
+    }
+
     pub(super) fn entries(&self, s: &Phone, heading: El) -> (El, Option<El>) {
         let subject = s.subject();
         let unseen = match subject.as_ref() {
@@ -401,7 +406,11 @@ impl Style {
                 text_input(input, TextStyle::new(17. * self.scale, 400.))
                     .key("reply")
                     .label("Message")
-                    .placeholder("Write a note…", self.t.text_secondary)
+                    .placeholder(if matches!(subject, NoteSubject::Project(_)) {
+                        "Add a project note…"
+                    } else {
+                        "Write a note…"
+                    }, self.t.text_secondary)
                     .color(self.t.text)
                     .min_h(48.)
                     .max_h(112.)
@@ -431,15 +440,26 @@ impl Style {
     }
 
     pub(super) fn conversation(&self, s: &Phone, data: &TaskSnapshot) -> El {
-        let (entries, actions) = self.entries(s, self.label("Notes", 19., 650., self.t.text));
+        let project = match (&s.topic, s.project()) {
+            (Some(NoteSubject::Project(id)), Some(Location::Project(scope))) if id == scope =>
+                data.projects.iter().find(|p| &p.id == id),
+            _ => None,
+        };
+        let heading = if matches!(s.topic, Some(NoteSubject::Project(_))) {
+            let count = s.notes.iter().filter(|n| !n.title_only && Some(&n.subject) == s.topic.as_ref()).count();
+            self.note_count_heading(count)
+        } else {
+            self.label("Notes", 19., 650., self.t.text)
+        };
+        let (entries, actions) = self.entries(s, heading);
         let [top, right, bottom, left] = self.inset;
-        let name = s
-            .notes
-            .iter()
-            .rev()
-            .find(|n| Some(&n.subject) == s.topic.as_ref())
-            .map(title)
-            .unwrap_or_else(|| "Project notes".into());
+        let name = match &s.topic {
+            Some(NoteSubject::Project(id)) => location(data, &Location::Project(id.clone())),
+            _ => s.notes.iter().rev()
+                .find(|n| Some(&n.subject) == s.topic.as_ref())
+                .map(title)
+                .unwrap_or_else(|| "Notes".into()),
+        };
         let page = col()
             .absolute(0., 0.)
             .w_full()
@@ -459,12 +479,12 @@ impl Style {
                     .items_center()
                     .gap(12.)
                     .child(self.back())
-                    .child(
+                    .children(project.is_none().then(||
                         self.label(name, 19., 650., self.t.text)
                             .min_w(0.)
                             .shrink()
                             .truncate(),
-                    )
+                    ))
                     .child(space())
                     .child(self.actions())
                     .child(self.activity_button(s, data))
@@ -526,7 +546,9 @@ impl Style {
                         .key("thread")
                         .min_h(0.)
                         .grow(1.)
+                        .gap(16.)
                         .scroll(ScrollSpec::default())
+                        .children(project.map(|p| self.project_details(s, data, p)))
                         .child(entries),
                 ),
             )

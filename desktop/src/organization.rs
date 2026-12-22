@@ -9,6 +9,9 @@ pub enum Picker {
 
 #[derive(Default)]
 pub struct Organization {
+    pub inspector_open: bool,
+    pub inspector_expanded: bool,
+    pub choosing_project_area: bool,
     pub choosing_area: bool,
     pub dialog: Option<area::AreaDialog>,
     pub picker: Option<Picker>,
@@ -198,6 +201,32 @@ impl Creation {
 }
 
 impl Home {
+    pub fn inspect_project(&mut self, expanded: bool, tx: &mut Tx) {
+        if self.editing() || self.org.project().is_none() {
+            return;
+        }
+        self.close();
+        self.org.inspector_open = true;
+        self.org.inspector_expanded = expanded;
+        tx.blur();
+        tx.instant();
+        tx.scroll_to_y("details-scroll", 0.);
+    }
+
+    pub fn toggle_inspector(&mut self, tx: &mut Tx) {
+        if self.editing() {
+            return;
+        }
+        if !self.selection.ids.is_empty() || self.journal.selected.is_some() {
+            self.close();
+        } else if self.org.inspector_open {
+            self.org.inspector_open = false;
+            self.org.choosing_project_area = false;
+        } else {
+            self.inspect_project(false, tx);
+        }
+    }
+
     pub fn complete_project(&mut self) {
         if self.editing() || self.pending || self.lift.is_some() {
             return;
@@ -284,6 +313,7 @@ impl Home {
         }
         if self.org.scope.as_ref() != Some(&location) {
             self.kept.clear();
+            self.org.inspector_expanded = false;
         }
         self.org.scope = Some(location);
         if self.org.project().is_some() {

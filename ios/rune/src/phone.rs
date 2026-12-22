@@ -90,7 +90,6 @@ enum Sheet {
     ViewOptions,
     NoteOptions,
     TaskOptions,
-    ProjectOptions,
     ProjectArea,
     RenameProject(String, String),
     RenameArea(String, String),
@@ -185,6 +184,7 @@ struct Phone {
     scroll_offsets: Arc<Mutex<HashMap<String, f64>>>,
     detail: Option<String>,
     expanded_detail: Option<String>,
+    project_expanded: bool,
     notes: Vec<NoteRecord>,
     topic: Option<NoteSubject>,
     return_topic: Option<NoteSubject>,
@@ -502,7 +502,7 @@ impl Phone {
             }
             Some(Sheet::Resolve(_)) => self.sheet = Some(self.host.sync_sheet()),
             Some(Sheet::Sync { from_settings: false }) => self.sheet = Some(Sheet::ViewOptions),
-            Some(Sheet::Focus | Sheet::TaskOptions | Sheet::NoteOptions | Sheet::ProjectOptions | Sheet::Settings) => {
+            Some(Sheet::Focus | Sheet::TaskOptions | Sheet::NoteOptions | Sheet::Settings) => {
                 self.sheet = Some(Sheet::ViewOptions)
             }
             Some(Sheet::ViewOptions) => self.sheet = self.settings_return.take(),
@@ -513,8 +513,6 @@ impl Phone {
                 self.activity_task = None;
                 self.sheet = Some(Sheet::Actions);
             }
-            Some(Sheet::ProjectArea) => self.sheet = Some(Sheet::ProjectOptions),
-            Some(Sheet::RenameProject(..)) => self.sheet = Some(Sheet::ProjectOptions),
             Some(Sheet::RenameArea(..)) => self.sheet = Some(Sheet::Focus),
             Some(Sheet::BulkOrder | Sheet::BulkMove | Sheet::BulkAssign | Sheet::BulkCopy) => {
                 self.sheet = Some(Sheet::Bulk)
@@ -523,9 +521,6 @@ impl Phone {
                 self.sheet = self.activity_return.take();
             }
             Some(Sheet::ConfirmMove(offer, _)) => self.sheet = Some(Sheet::Move(offer.clone())),
-            Some(Sheet::Assign(Assignment::Default(..))) => {
-                self.sheet = self.project().is_some().then_some(Sheet::ProjectOptions);
-            }
             Some(Sheet::Reminder(Reminder::Capture) | Sheet::Assign(Assignment::Capture)) => {
                 self.sheet = Some(Sheet::Capture)
             }
@@ -545,6 +540,7 @@ impl Phone {
             Some(_) => self.sheet = None,
             None if self.topic.is_some() => {
                 self.topic = None;
+                self.project_expanded = false;
             }
             None if self.detail.is_some() => {
                 self.detail = None;
@@ -930,6 +926,7 @@ impl Phone {
         };
         self.set_selection(false);
         match write.as_ref() {
+            Some(LibraryWrite::CloseProject(_)) => self.topic = None,
             Some(LibraryWrite::Convert(command)) => {
                 self.undo_conversion = command.undo(id());
                 self.topic = None;

@@ -48,7 +48,9 @@ Click the date to reschedule or turn off the bell to clear it. Once surfaced, ch
 
 Use **+ New area** above the sidebar to separate Home and Work. Choose **Everything** to see both. Use **+** beside Projects to create a project with or without an area. Drag a task or project to an area to move it.
 
-In the project toolbar, open **…** to rename or complete a project. Finish or move its remaining tasks first. Reopen it from Completed to restore the sidebar entry. Finished tasks stay completed.
+Click the project title or the inspector button to open project notes with **Details** collapsed. Choose **Settings** to open the same inspector with **Details** expanded. Click the name to rename the project. Use **Details** to change its area or default assignee, or complete it once its remaining tasks are finished or moved. Reopen it from Completed to restore the sidebar entry. Finished tasks stay completed.
+
+Selecting a task shows its details in place of the project. Click the selected task again or press Escape to restore the previous inspector state. Unsent notes stay with their own conversation. Use **… → Browse all project notes** in the project inspector to include task conversations and separate topics.
 
 Hover over a sidebar list, toolbar icon or task arrow for help. After changing Next, shelving or dropping a task, use **Undo** at the bottom of the list or press ⌘Z. Undo can restore a reminder cleared by shelving. The offer ends when you navigate away or the affected task changes. Review and text editing have their own undo behavior.
 

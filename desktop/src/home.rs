@@ -225,6 +225,7 @@ impl Home {
     }
 
     pub fn close(&mut self) {
+        self.org.choosing_project_area = false;
         self.journal.conversion_preview = None;
         self.find.opened_event = None;
         self.find.catching_up = false;
@@ -610,6 +611,10 @@ impl Home {
                 if self.worker.send(Request::Refresh).is_err() {
                     self.status = Some("Library unavailable. Restart to retry.");
                 }
+            }
+            Key::Escape if self.org.choosing_project_area => self.org.choosing_project_area = false,
+            Key::Escape if self.org.project().is_some() && self.org.inspector_open => {
+                self.toggle_inspector(tx)
             }
             Key::Escape => self.close(),
             Key::Up | Key::Down

@@ -60,6 +60,10 @@ The [website](docs/index.html) is static. Open it locally in a browser. Keep ima
 
 ## Visual references
 
+[Project inspector on Mac and iPhone](planning/mockups/notes/inspector.html) shows project and task selection, settings and note drafts.
+
+[Project notes on Mac and iPhone](planning/mockups/notes/project.html) compares three interactive design studies.
+
 [Roomier iPhone task entry study](planning/mockups/iphone/roomier-task-entry.png) · [Task detail on iOS with zero and two notes](planning/mockups/iphone/task-note-count.png) · [Desktop workspace](docs/workspace.png) · [Desktop Review](planning/mockups/desktop/review.png) · [Review after a pick](planning/mockups/desktop/review-next.png)
 
 Earlier color and layout studies are design references. They do not define release scope.
