@@ -6,6 +6,34 @@ Use a dedicated Linux account with systemd user services, Python 3.10+, SQLite w
 
 Use the same checkout on both hosts. See the [illustrated setup guide](../../docs/index.html#setup). Use **new** for a fresh library or **prepare** for [an existing Mac library](#move-an-existing-library-to-linux). Both build from the checkout root, detect the Linux Tailscale IPv4 address (override with `--ip`) and use ports 19142 for sync and 18788 for loopback MCP. For prebuilt binaries use [install](#build-and-install) or [reserve](#manual-handoff). Add `--invitations` for [agent invitations](#invitation-gateway).
 
+## Automatic iPhone notifications
+
+Use an active Linux authority running this revision of `gtd-sync serve … --maintenance` and a [push-enabled iPhone](../../ios/README.md#automatic-notifications) paired with whole-library owner access. Existing installations need the updated sync binary. No extra listening port is required. The sender currently supports the development APNs sandbox only.
+
+Complete the [private sender setup](#send-a-sandbox-push) on the Linux account running sync. Use the current `apns-probe.mjs` from this release, which also accepts a generic alert message. You can skip the clipboard test for automatic registration. Set up one private directory per deployment. Create `~/.config/next-apns/config.json` with mode 600. Replace these examples with absolute paths and your own identifiers.
+
+```json
+{
+  "team": "ABCDE12345",
+  "key_id": "12345ABCDE",
+  "topic": "com.example.my-next",
+  "key": "/home/user/.config/next-apns/AuthKey_12345ABCDE.p8",
+  "runtime": "/home/user/.bun/bin/bun",
+  "sender": "/home/user/.local/share/next-apns/apns-probe.mjs"
+}
+```
+
+Run `systemctl --user edit next-lab-sync` with your own deployment name. Add the following drop-in, save it, then run `systemctl --user restart next-lab-sync` and `python3 -B server/linux/manage.py lab check` using the same deployment name.
+
+```ini
+[Service]
+Environment=NEXT_APNS_DIR=%h/.config/next-apns
+```
+
+Open Next on the phone and enable a category. Registration uses the authenticated sync connection. The worker keeps device tokens and delivery positions in private `devices.json` alongside the config. Never print this file or copy it into source, support logs or a library export. Verify the directory is mode 700 and key and registry are 600. Turn all three categories off while connected to remove this phone. Revoking its owner grant also stops future alerts. After an authority transfer, configure the new sender and reopen the phone app.
+
+For a first check, schedule a new timed reminder a few minutes ahead on an isolated paired library, sync, then lock the phone. Check `journalctl --user -u next-lab-sync` for provider acceptance and verify the actual banner separately. The sender combines changes found in a single pass, records attempts before posting and does not repost uncertain sends. Existing activity and already-due reminders are skipped on initial registration. An unreachable phone may miss a sandbox alert.
+
 ## Send a sandbox push
 
 This optional [one-shot sender](../apns-probe.mjs) runs independently of sync and MCP. It sends only “Next push test” to Apple’s sandbox. It needs outbound HTTPS to `api.sandbox.push.apple.com`, an accurate clock and Bun on Linux. No inbound endpoint or service restart is needed.

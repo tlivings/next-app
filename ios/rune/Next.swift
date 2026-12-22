@@ -30,19 +30,29 @@ final class NextDelegate: UIResponder, UIApplicationDelegate, UNUserNotification
       }
     }
 
+  #endif
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
+      #if NEXT_APNS_PROBE
       guard registering else { return }
       registering = false
       showProbe("Copy the device token for Apple’s sandbox console. The clipboard expires in two minutes.",
                 token: token.map { String(format: "%02x", $0) }.joined())
+      #else
+      scene?.uploadAlerts(token)
+      #endif
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+      #if NEXT_APNS_PROBE
       guard registering else { return }
       registering = false
       showProbe(error.localizedDescription)
+      #else
+      scene?.event("push-status:Registration failed. Reopen Next to retry.")
+      #endif
     }
 
+  #if NEXT_APNS_PROBE
     private func showProbe(_ message: String, token: String? = nil) {
       let alert = UIAlertController(title: "APNs sandbox", message: message, preferredStyle: .alert)
       if let token {
@@ -94,6 +104,8 @@ final class NextScene: UIResponder, UIWindowSceneDelegate, UIGestureRecognizerDe
   let pullFeedback = UISelectionFeedbackGenerator()
   let completionFeedback = UIImpactFeedbackGenerator(style: .medium)
   var planning: Task<Void, Never>?
+  var alertUpload: Task<Void, Never>?
+  var alertRevision = 0
   var plan: [Occurrence] = []
   var ready = false
   var notice: String?
@@ -160,6 +172,7 @@ final class NextScene: UIResponder, UIWindowSceneDelegate, UIGestureRecognizerDe
   }
 
   func lock() {
+    alertRevision += 1
     generation &+= 1
     ready = false
     syncing?.cancel()

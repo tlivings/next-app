@@ -30,6 +30,29 @@ fn click<S: 'static>(rt: &mut Runtime<S>, key: &str) {
 }
 
 #[test]
+fn notification_settings_are_local_and_persist() {
+    let path = std::env::temp_dir().join(id());
+    Library::open(&path).unwrap();
+    let (home, _panel, settings) = fixture_apps(path.clone());
+    let _tasks = home.headless_runtime(SIZE, Env::default());
+    let mut rt = settings.headless_runtime(SETTINGS, Env::default());
+    until(&mut rt, |s| s.alerts.mask == 4);
+    rt.state.alert_handle = TextEdit::new("@Alex");
+    click(&mut rt, "alerts-4");
+    until(&mut rt, |s| {
+        s.alerts.mask == 0 && path.with_added_extension("alerts").is_file()
+    });
+    let (home, _panel, settings) = fixture_apps(path.clone());
+    let _tasks = home.headless_runtime(SIZE, Env::default());
+    let mut rt = settings.headless_runtime(SETTINGS, Env::default());
+    until(&mut rt, |s| s.alerts.handle == "alex");
+    assert_eq!(rt.state.alerts.mask, 0);
+    click(&mut rt, "alert-handle");
+    assert_eq!(rt.state.alert_handle.text, "alex");
+    assert_eq!(rt.state.alerts.mask, 0);
+}
+
+#[test]
 fn appearance_updates_all_windows_and_survives_restart() {
     use rune::ColorScheme::{Dark, Light, System};
     let path = std::env::temp_dir().join(id());

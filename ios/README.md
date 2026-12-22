@@ -23,9 +23,24 @@ DEVELOPMENT_TEAM = ABCDE12345
 
 Select **NextPreview**, choose your phone and run from Xcode or use the [command-line procedure](../planning/IOS_VERIFICATION.md#build-sign-and-install). Keep signing settings in the local file so Xcode project edits don't override them. For updates, reuse the exact team and identifier from your previous signed build. Renew the development signature before it expires. Deleting the app risks losing local work.
 
+## Automatic notifications
+
+With a whole-library pairing, use **Settings → Identity** to set the handle agents mention. Choose **Agent completions**, **Mentions** and **Timed reminders** independently under **This iPhone**. Allow alerts in iOS Settings. Keep the phone connected to the main device until you see **Saved on main device**. If a change is pending, reconnect and sync or reopen Next. The last confirmed choices apply until the main device receives the update.
+
+APNs can deliver alerts while Next is closed. The notification text omits task and note contents. Opening a push opens Next without acknowledging the event. Private libraries schedule timed reminders locally. Project-only pairing cannot register for library alerts.
+
+For your own development build, enable Push Notifications on your explicit Apple App ID and configure the [Linux sender](../server/linux/README.md#automatic-iphone-notifications). Add these settings to the ignored `ios/Preview.local.xcconfig` alongside your team and bundle identifier.
+
+```xcconfig
+NEXT_ENTITLEMENTS = PushProbe.entitlements
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) NEXT_APNS
+```
+
+Build with automatic signing and verify `aps-environment` is `development` in the exported app. Install over the existing app and open it once to register. The normal defaults keep shared alerts off. For an explicitly opted-in personal deployment only, the build setting `NEXT_INITIAL_ALERT_HANDLE` supplies the handle without @ and enables all three on first configuration. It is visible in the built app. Never put a device token or signing key in build settings.
+
 ## Test a push on your own iPhone
 
-The optional [APNs sandbox probe](../planning/IOS_VERIFICATION.md#apns-sandbox-probe) tests one alert on a development-signed phone. Start with Apple’s console. To send from your own Linux host, follow the [private sender setup](../server/linux/README.md#send-a-sandbox-push). No App Store submission or Next server changes are needed. Automatic task alerts remain separate work.
+The optional [APNs sandbox probe](../planning/IOS_VERIFICATION.md#apns-sandbox-probe) tests one alert on a development-signed phone. Start with Apple’s console. To send from your own Linux host, follow the [private sender setup](../server/linux/README.md#send-a-sandbox-push). After testing, reinstall the automatic build without the probe flag.
 
 ## Try Simulator
 

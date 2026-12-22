@@ -1,5 +1,32 @@
 use gtd_core::{Access::*, *};
 
+#[test]
+fn alert_cursor_tracks_due_occurrences_per_destination() {
+    use alerts::*;
+    let mut db = Library::open(":memory:").unwrap();
+    schedule(&mut db, Reminder::At(100)).unwrap();
+    let poll = |cursor: &Cursor, now| {
+        db.alert_batch(
+            Owner,
+            cursor,
+            Preferences {
+                mask: REMINDER,
+                handle: String::new(),
+            },
+            now,
+        )
+        .unwrap()
+    };
+    let (before, _) = poll(&Cursor::default(), 99);
+    let (after, bits) = poll(&before, 100);
+    assert_eq!(bits, REMINDER);
+    assert_eq!(poll(&after, 101).1, 0);
+    let (rewound, _) = poll(&after, 90);
+    assert_eq!(poll(&rewound, 100).1, 0);
+    assert_eq!(poll(&Cursor::default(), 101).1, 0);
+    assert_eq!(db.due_reminders(Owner, 101).unwrap().len(), 1);
+}
+
 fn capture() -> CaptureTask {
     CaptureTask {
         operation_id: "capture".into(),

@@ -1,5 +1,50 @@
 use gtd_core::{Access::*, Edit::*, *};
 
+#[test]
+fn destination_alerts_are_opt_in_and_never_acknowledge() {
+    use alerts::*;
+    let mut db = fixture();
+    let prefs = Preferences {
+        mask: 7,
+        handle: "sam".into(),
+    };
+    let blank = Cursor::default();
+    assert_eq!(
+        db.alert_batch(Agent, &blank, prefs.clone(), 1),
+        Err(Error::Denied)
+    );
+    let (start, bits) = db.alert_batch(Owner, &blank, prefs.clone(), 1).unwrap();
+    assert_eq!(bits, 0);
+    for (n, access, body) in [
+        (2, Owner, "@sam"),
+        (3, Agent, "a@sam @sammy"),
+        (4, Agent, "Hi @Sam!"),
+    ] {
+        db.append(
+            access,
+            AppendNote {
+                operation_id: format!("add{n}"),
+                note_id: format!("n{n}"),
+                task_id: Some("window".into()),
+                body: body.into(),
+                sources: vec![],
+            },
+            n,
+        )
+        .unwrap();
+        let (_, bits) = db.alert_batch(Owner, &start, prefs.clone(), n).unwrap();
+        assert_eq!(bits, if n == 4 { MENTION } else { 0 });
+    }
+    let (next, _) = db.alert_batch(Owner, &start, prefs.clone(), 4).unwrap();
+    change(&mut db, Agent, CompleteTask { result: None }, 5);
+    let unseen = db.unseen(Owner).unwrap();
+    let (end, bits) = db.alert_batch(Owner, &next, prefs.clone(), 5).unwrap();
+    assert_eq!(bits, COMPLETION);
+    assert_eq!(db.alert_batch(Owner, &end, prefs.clone(), 6).unwrap().1, 0);
+    assert_eq!(db.alert_batch(Owner, &blank, prefs, 6).unwrap().1, 0);
+    assert_eq!(db.unseen(Owner).unwrap(), unseen);
+}
+
 fn fixture() -> Library {
     let mut db = Library::open(":memory:").unwrap();
     db.capture(

@@ -29,6 +29,10 @@ impl Session {
     fn answer(&mut self, device: &Device, channel: &Channel, request: Request) -> Result<Reply> {
         let peer = channel.peer.as_str();
         match request {
+            Request::Push { route, registration } => {
+                push::register(device, peer, route, registration)?;
+                Ok(Reply::PushSaved)
+            }
             Request::Devices { library, action } => {
                 let db = device.library()?;
                 if !matches!(checked(db.owner_route(peer))?,Some(route) if route.library==library) {
@@ -584,6 +588,7 @@ pub fn serve_main(device: Device, address: SocketAddr) -> Result<()> {
     let socket = TcpListener::bind(address)?;
     let mut library = device.library()?;
     checked(library.check_authority())?;
+    push::start(device.db.clone());
     thread::spawn(move || {
         loop {
             let delay = match library.run_maintenance(Owner, now(), BATCH) {

@@ -146,6 +146,6 @@ Existing [maintenance](../core/src/maintenance.rs) runs only when authorized. [D
 
 ### Remote activity
 
-Preserve independent opt-ins. Mac alerts follow confirmed local application of remote activity. Optional Hark/Sidetone delivery originates only at the active authority. Begin with agent completions and owner mentions. Suppress snapshots, reads, self edits and pending previews. Persist intent with the accepted event, coalesce backlogs and retry outside replication with a stable destination key. Recheck scope, configuration and authority epoch. Keep webhook secrets on the sender and payloads generic. A tap before sync can open authorized Activity and request refresh. Acceptance, display and review are distinct.
+Follow [R32](ARCHITECTURE.md#remote-activity-alerts-r32) for per-device opt-in, native APNs registration and authority checks. Keep private reminders local. The iOS host handles OS permission and token rotation. The Linux host alone holds the signing key.
 
 The signed preview has no push entitlement.

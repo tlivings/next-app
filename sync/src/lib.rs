@@ -1,6 +1,7 @@
 #[cfg(feature = "host")]
 pub mod handoff;
 mod pair;
+mod push;
 #[cfg(feature = "host")]
 pub mod shutdown;
 mod wire;
@@ -31,6 +32,10 @@ pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 #[derive(Serialize, Deserialize)]
 enum Request {
+    Push {
+        route: gtd_core::replication::Route,
+        registration: push::Registration,
+    },
     #[cfg(feature = "host")]
     CodexPoll {
         library: String,
@@ -61,6 +66,7 @@ enum Request {
 
 #[derive(Serialize, Deserialize)]
 enum Reply {
+    PushSaved,
     #[cfg(feature = "host")]
     CodexPoll(CodexPoll),
     #[cfg(feature = "host")]

@@ -113,6 +113,7 @@ channel!(Queries, &Self, {
     replica_status(access: Access) -> Result<Option<replication::ReplicaStatus>>;
     deletion_pending(access: Access) -> Result<bool>;
     can_run_shared_jobs() -> Result<bool>;
+    alert_batch(access: Access, prior: &alerts::Cursor, preferences: alerts::Preferences, now: i64) -> Result<(alerts::Cursor,u8)>;
     list_mentions(project: &str, unread_only: bool, offset: usize) -> Result<Vec<Mention>>;
     project_event_head(access: Access) -> Result<i64>;
     project_events(access: Access, kind: ProjectEventKind, after: i64) -> Result<Vec<ProjectEvent>>;

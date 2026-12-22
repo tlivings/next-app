@@ -122,6 +122,15 @@ impl Style {
         el().h(1.).fill(self.t.card_border)
     }
 
+    fn alert_row(&self, s: &Phone, bit:u8, name:&'static str) -> El {
+        let on=s.host.alert_mask & bit != 0;
+        let line=row().items_center().min_h(52.).gap(8.)
+            .child(self.label(name,17.,460.,self.t.text).wrap());
+        line.child(space()).child(button(name,&format!("{name}, {}",if on {"On"} else {"Off"}),
+            move |s,tx| {tx.instant();s.host.call(&format!("alert-toggle:{bit}"));})
+            .center().min_w(48.).min_h(44.).a11y_selected(on).child(self.toggle_thumb(on)))
+    }
+
     fn settings_overview(&self, s: &Phone) -> El {
         let h = &s.host;
         let mut device = col()
@@ -136,15 +145,22 @@ impl Style {
                 },
             ))
             .child(self.settings_rule());
-        if h.replica {
+        if h.replica && !h.project_only {
             device = device
                 .child(self.label("Notifications", 17., 500., self.t.text).pt(10.))
-                .child(self.settings_hint(&h.alerts).wrap())
-                .child(self.settings_hint("Timed reminders can alert you in the library on this iPhone.").wrap().pb(10.));
+                .child(self.settings_hint(&h.push_status).wrap().pb(8.));
+            for (bit,label) in gtd_core::alerts::CATEGORIES {
+                device = device.child(self.settings_rule()).child(self.alert_row(s,bit,label));
+            }
+            device = device.child(self.settings_rule())
+                .child(self.action("Open iOS Settings",|s,_|s.host.call("settings")));
+        } else if h.replica {
+            device = device.child(self.settings_hint("Alerts require whole-library access.").wrap().py(10.));
         } else {
             device = device
                 .child(self.label("Notifications", 17., 500., self.t.text).pt(10.))
                 .child(self.settings_hint(&h.alerts))
+                .child(self.alert_row(s,gtd_core::alerts::REMINDER,"Timed reminders"))
                 .child(
                     self.settings_row("Open iOS Settings", "", &BELL, 0xcc3830, |s, _| {
                         s.host.call("settings");
@@ -156,9 +172,13 @@ impl Style {
                     .child(self.action("Enable reminders", |s, _| s.host.call("enable")));
             }
         }
-        let mut content = col()
-            .gap(22.)
-            .child(self.settings_group("This iPhone", device));
+        let mut content = col().gap(22.);
+        if h.replica && !h.project_only {
+            let handle = if h.alert_handle.is_empty() { "Set handle".to_owned() } else { format!("@{}", h.alert_handle) };
+            content = content.child(self.settings_group("Identity",
+                col().child(self.settings_row("My mention handle", &handle, &PERSON, 0x5752c6, |s,_| s.host.call("alert-handle")))));
+        }
+        content=content.child(self.settings_group("This iPhone",device));
         if h.read.can_edit_policies {
             content = content.child(self.settings_group(
                 "Library",

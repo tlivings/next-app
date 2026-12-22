@@ -66,7 +66,7 @@ pub(super) fn mentioned(row: &rusqlite::Row) -> rusqlite::Result<Vec<String>> {
         .unwrap_or_default())
 }
 
-fn mention_offsets(text: &str) -> BTreeMap<String, Vec<(usize, usize)>> {
+pub(crate) fn mention_offsets(text: &str) -> BTreeMap<String, Vec<(usize, usize)>> {
     let mut matches = BTreeMap::<String, Vec<_>>::new();
     for (start, _) in text.match_indices('@') {
         if text[..start].ends_with(|c: char| part(c) || c == '@' || c == '.') {

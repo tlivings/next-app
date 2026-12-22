@@ -270,11 +270,14 @@ pub(crate) fn page(state: &Preferences, cx: &mut Cx<Preferences>) -> El {
         body = body
             .key("device-options")
             .gap(14.)
-            .child(appearance(state, t, accent, selection));
+            .child(identity(state, t, accent))
+            .child(alerts(state, t, accent));
         if !matches!(state.replica_status, Ok(None)) {
             body = body.child(replica_status(state, t, accent));
         }
-        body = body.child(quick_entry(&state.hotkey, t, accent));
+        body = body
+            .child(appearance(state, t, accent, selection))
+            .child(quick_entry(&state.hotkey, t, accent));
         body = body.child(agents(state, t, accent, compact));
     }
     col()
@@ -330,6 +333,109 @@ fn appearance(state: &Preferences, t: tok::Theme, accent: Color, selection: Colo
     card
 }
 
+fn identity(s: &Preferences, t: tok::Theme, accent: Color) -> El {
+    let field = row()
+        .center_y()
+        .w(184.)
+        .min_w(0.)
+        .shrink()
+        .h(30.)
+        .px(9.)
+        .gap(2.)
+        .radius(6.)
+        .fill(t.bg)
+        .child(text("@").font(type_::BODY).color(t.text_secondary))
+        .child(
+            text_input(&s.alert_handle, rune::TextStyle::new(14., 400.).lh(28.))
+                .key("alert-handle")
+                .label("Mention handle")
+                .placeholder("handle", t.text_secondary)
+                .single_line()
+                .min_w(0.)
+                .grow(1.)
+                .color(t.text)
+                .focus_ring(1., 1., accent)
+                .on_edit(|s: &mut Preferences| &mut s.alert_handle)
+                .on_submit(|_: &mut Preferences, tx| tx.blur())
+                .on_focus_change(|s: &mut Preferences, focused, _| {
+                    if !focused {
+                        let enable = std::mem::take(&mut s.enable_mentions);
+                        s.save_alerts(if enable && !s.alert_handle.text.trim().is_empty() {
+                            gtd_core::alerts::MENTION
+                        } else {
+                            0
+                        });
+                    }
+                }),
+        );
+    col()
+        .key("identity-settings")
+        .padding(DEVICE_CARD_INSET)
+        .radius(10.)
+        .fill(t.card)
+        .child(section("Identity", t))
+        .child(
+            row()
+                .center_y()
+                .gap(12.)
+                .child(
+                    text("Mention handle")
+                        .font(type_::BODY)
+                        .color(t.text)
+                        .grow(1.),
+                )
+                .child(field),
+        )
+}
+
+fn alerts(s: &Preferences, t: tok::Theme, accent: Color) -> El {
+    let mut card = col()
+        .key("notification-settings")
+        .padding(DEVICE_CARD_INSET)
+        .radius(10.)
+        .fill(t.card)
+        .child(section("Notifications", t));
+    for (bit, label) in gtd_core::alerts::CATEGORIES {
+        let on = s.alerts.mask & bit != 0;
+        let line = row()
+            .key(format!("alerts-{bit}"))
+            .role("switch")
+            .checked(on)
+            .label(label)
+            .focusable(true)
+            .center_y()
+            .min_h(36.)
+            .radius(5.)
+            .focus_ring(1.5, 0., accent)
+            .child(text(label).font(type_::BODY).color(t.text).grow(1.))
+            .child(picker::switch(on, t, accent))
+            .on_press(move |s: &mut Preferences, tx: &mut rune::Tx| {
+                if bit == gtd_core::alerts::MENTION && !on && s.alert_handle.text.trim().is_empty()
+                {
+                    s.enable_mentions = true;
+                    tx.focus_when_shown("alert-handle", false);
+                } else {
+                    s.save_alerts(bit);
+                }
+            });
+        card = card.child(line);
+        if bit != gtd_core::alerts::REMINDER {
+            card = card.child(el().h(1.).fill(t.text_secondary.alpha(0.12)));
+        }
+    }
+    let hint = match s.notification_permission {
+        rune_notify::Permission::Denied => "Allow Next in System Settings → Notifications.",
+        _ => "Keep Next running to receive alerts on this Mac.",
+    };
+    card.child(
+        text(s.alert_status.unwrap_or(hint))
+            .pt(6.)
+            .font(rune::TextStyle::new(12., 400.))
+            .color(t.text_secondary)
+            .wrap_anywhere(),
+    )
+}
+
 fn section(label: &str, t: tok::Theme) -> El {
     text(label)
         .font(rune::TextStyle::new(14., 600.))
@@ -344,7 +450,7 @@ fn quick_entry(hotkey: &crate::hotkey::Hotkey, t: tok::Theme, accent: Color) -> 
         .padding(DEVICE_CARD_INSET)
         .radius(10.)
         .fill(t.card)
-        .child(text("Quick entry").font(type_::LABEL).color(t.text));
+        .child(section("Quick entry", t));
     let mut controls = row()
         .center_y()
         .gap(8.)
@@ -378,7 +484,7 @@ fn quick_entry(hotkey: &crate::hotkey::Hotkey, t: tok::Theme, accent: Color) -> 
         );
     } else {
         controls = controls.child(
-            button("reset-shortcut", "Reset", accent, Color::TRANSPARENT)
+            button("reset-shortcut", "Reset", accent, accent.alpha(0.08))
                 .on_press(|s: &mut Preferences| s.hotkey.reset()),
         );
     }

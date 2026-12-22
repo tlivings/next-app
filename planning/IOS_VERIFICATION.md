@@ -491,6 +491,14 @@ Inspect [local cases](../core/tests/client_parity.rs), [editing races](../core/t
 
 ## Notifications on a physical phone
 
+### Automatic notifications
+
+Follow the [automatic setup](../ios/README.md#automatic-notifications) on a development-signed phone paired to a disposable whole-library authority. Open Next, allow notifications, set a handle under Identity and enable all three categories. Wait for **Saved on main device** before locking the phone.
+
+Have a permitted agent complete a task and then mention the configured handle in a separate note. Set a future timed reminder. Space the events apart so each can produce a distinct alert. Check that each lock-screen alert omits library content and opens Next. Disable mentions, wait for confirmation and repeat with a new mention. Verify the note syncs without an alert and that the Mac retains its own preferences.
+
+The paired simulator test checks sync and local storage. The sandbox probe below checks one-off delivery. Neither establishes automatic delivery on a physical phone.
+
 ### APNs sandbox probe
 
 This experiment sends a single generic alert. It does not connect task events to pushes. Use a registered test phone and a development profile with Push Notifications enabled for the [configured App ID](../ios/README.md#install-on-your-iphone). The ordinary preview does not need this capability.

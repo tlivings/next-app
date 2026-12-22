@@ -42,7 +42,7 @@ use workspace::reload;
 use workspace::{refresh_after, refresh_external, refresh_outcomes};
 
 const SIZE: (f32, f32) = (1280., 800.);
-const SETTINGS: (f32, f32) = (560., 540.);
+const SETTINGS: (f32, f32) = (560., 660.);
 const PANEL: (f32, f32) = (560., 220.);
 const EXPANDED_PANEL: (f32, f32) = (560., 550.);
 
@@ -69,6 +69,7 @@ enum Request {
         Option<(String, gtd_core::RetentionPreview)>,
     ),
     Permission(rune_notify::Permission),
+    Alerts(gtd_core::alerts::Preferences),
     Deliver,
     Confirm(Vec<String>),
     Observed(gtd_core::NativeReminders),
@@ -290,6 +291,30 @@ fn serve(
     mut sweeps: Option<inactivity::Sweeps>,
 ) {
     let mut library = database(&path);
+    let mut alerts = notifications::Destination::load(
+        &path,
+        &settings,
+        library
+            .as_ref()
+            .is_ok_and(|db| db.can_run_shared_jobs() == Ok(true)),
+    );
+    if !path.with_added_extension("alerts").exists()
+        && let Ok(handle) = std::env::var("NEXT_INITIAL_ALERT_HANDLE")
+        && let Ok(db) = &library
+    {
+        alerts.configure(
+            db,
+            gtd_core::alerts::Preferences {
+                mask: 7,
+                handle: handle.clone(),
+            },
+            now_ms(),
+            &settings,
+        );
+        settings.update(move |s, _| s.alert_handle = TextEdit::new(handle));
+        home.update(|s, _| notifications::enable(s.worker.clone()));
+    }
+    let mut allowed = false;
     if let Ok(db) = &mut library {
         // Queue draft recovery before Quick Entry reports its date is ready.
         restore_panel(db, &panel);
@@ -330,6 +355,9 @@ fn serve(
         if std::time::Instant::now() >= check {
             service.poll(&path, &settings);
             codex.poll();
+            if allowed && let Ok(db) = &library {
+                alerts.poll(db, now_ms(), &settings);
+            }
             if let Ok(db) = &library
                 && refresh_external(&home, db, &mut version)
             {
@@ -601,10 +629,29 @@ fn serve(
                 continue;
             }
             Request::Permission(permission) => {
+                allowed = permission.is_allowed();
+                settings.update(move |s, _| s.notification_permission = permission);
                 home.update(move |s, _| s.permission_changed(permission));
                 continue;
             }
+            Request::Alerts(prefs) => {
+                if let Ok(db) = db {
+                    alerts.configure(db, prefs, now, &settings);
+                }
+                continue;
+            }
             Request::Deliver => {
+                allowed = true;
+                if let Ok(db) = &db {
+                    alerts.poll(*db, now, &settings);
+                }
+                if !alerts.main_reminders()
+                    || !db
+                        .as_ref()
+                        .is_ok_and(|db| db.can_run_shared_jobs() == Ok(true))
+                {
+                    continue;
+                }
                 let result =
                     db.and_then(|db| notifications::dispatch(db, now, notifications::post));
                 if !delivery_changed(&home, result) {

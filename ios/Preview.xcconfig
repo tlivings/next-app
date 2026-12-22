@@ -1,2 +1,3 @@
 PRODUCT_BUNDLE_IDENTIFIER = com.example.next.preview
+NEXT_ENTITLEMENTS = Preview.entitlements
 #include? "Preview.local.xcconfig"

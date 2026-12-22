@@ -31,6 +31,7 @@ mod inactivity;
 mod maintenance;
 pub use inactivity::{ApplyInactivity, InactivityAction, InactivityPolicy, SetInactivityPolicy};
 mod activity;
+pub mod alerts;
 pub use activity::{Activity, AutomationSummary, CleanupRun, TaskEvent};
 mod deletion;
 pub use deletion::{DeleteTask, Deletion};

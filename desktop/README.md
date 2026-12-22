@@ -24,6 +24,12 @@ If Next quits while you’re entering a task, open Quick entry or press ⌘N in 
 
 Checked rows stay until you leave the view or change area. Find them again in **More → Completed**.
 
+## Notifications on this Mac
+
+In **Settings → This device → Identity**, enter your mention handle and press Return. Under **Notifications**, switch on any combination of agent completions, mentions and timed reminders. The handle matches whole @mentions without regard to case. It grants no access. Each device has its own preferences.
+
+Allow notifications in macOS System Settings and keep Next running. A whole-library replica uses the latest synced data. An alert leaves Activity and reminder acknowledgements unchanged. These switches are independent of Codex assignment prompts.
+
 ## Codex notifications
 
 Off by default. Open **Settings → Agents → @codex** on the Mac where you want the questions. For an invited client, enable assignment events first. Choose **Turn on Codex notifications** to start listening in Next. The choice survives restarting Next on this Mac. No Terminal command is required.
@@ -34,7 +40,7 @@ Assigning an individual task opens a question in Codex when the assignment is el
 
 **Reminders** keeps Today visible above the upcoming tasks. Click a dotted gap to show up to 31 empty days at a time. Click again to collapse it. When a reminder surfaces, look for it in **Next**. Expand **Upcoming reminders** there to see what’s ahead. Blue dates under task titles in **All tasks** and **Next** show when you asked to be reminded.
 
-Use the bell during capture or in task details. A day brings the task into Next silently. Add a time for a notification. Delivery requires permission and the packaged app running as main. A Linux main device can’t relay timed reminders to a Mac yet.
+Use the bell during capture or in task details. A day brings the task into Next silently. Add a time for a notification. Keep Next running and allow notifications in System Settings. On a whole-library replica, the Mac uses the last synced reminder time.
 
 Click the date to reschedule or turn off the bell to clear it. Once surfaced, choose **Dismiss reminder** to preserve the current Next choice, **Make Next** to select it or **Remind later** to pick another day.
 

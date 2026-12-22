@@ -73,6 +73,6 @@ The [desktop request enum and serve loop](../desktop/src/main.rs) mix applicatio
 | Notification permission, scheduling, removal, response and routing | Use [UserNotifications](../ios/Notifications.swift) for future requests. See [pinned rune-notify](https://github.com/anomalyco/rune/tree/8e102fcbc9ae77ee948173914323959aa3b3fad4/crates/rune-notify/src). Its iOS post uses a null trigger. UIKit owns the delegate in the trial. |
 | Tab stacks, sheets, Back, focus, keyboard, selection, VoiceOver, text size and appearance | Adapt [Mac views](../desktop/src/views/) to the phone. Keep global [hotkeys](../desktop/src/hotkey.rs), hover and window management on Mac. Preserve equivalent actions on touch. |
 | Sync details and shared status | Build one presentation for all tabs. Preserve the same retry and conflict choices as [Mac pairing](../desktop/src/views/pairing.rs). |
-| Optional push and integrations | Hark delivery belongs to the active authority. |
+| Optional push and integrations | The active authority sends generic alerts through APNs to registered owner phones. |
 
 Track the remaining gaps against [verification cases](IOS_VERIFICATION.md). A feature absent from the first phone build remains a parity gap unless the distinction is explicitly platform-specific.

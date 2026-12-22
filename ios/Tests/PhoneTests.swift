@@ -198,7 +198,9 @@ final class ServicesTests: XCTestCase {
     }
 
     private func capture(_ title: String, restrictedTo project: String? = nil) {
+        let choose = app.buttons["create"].label == "Choose where to add a task"
         tap("create")
+        if choose { tap("all") }
         let field = app.textViews["Title"]
         see(field)
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout:4))
@@ -235,8 +237,11 @@ final class ServicesTests: XCTestCase {
         if ProcessInfo.processInfo.environment["NEXT_OUTCOME"] == "project" {
             see(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Task automation applies to the whole library")).firstMatch)
             XCTAssertFalse(app.buttons["Task automation"].exists)
+            XCTAssertFalse(app.buttons["Agent completions"].exists)
             return
         }
+        checkAlertPreferences()
+        if !app.buttons["Task automation"].isHittable { app.swipeUp() }
         tap("Task automation")
         tap("Remove from Next")
         let preview = app.buttons["Preview changes"]
@@ -244,6 +249,7 @@ final class ServicesTests: XCTestCase {
         tap("Preview changes")
         tap("Apply library policies")
         see(app.buttons["Task automation"])
+        if !app.buttons["Sync"].isHittable { app.swipeUp() }
         tap("Sync")
         tap("Sync now")
         see(app.staticTexts["Synced"])
@@ -297,6 +303,36 @@ final class ServicesTests: XCTestCase {
         XCTAssertFalse(app.buttons["Kitchen order"].exists)
     }
 
+    private func checkAlertPreferences() {
+        see(app.buttons["Agent completions"])
+        see(app.buttons["Timed reminders"])
+        tap("Mentions")
+        let handle = app.alerts.firstMatch.textFields.firstMatch
+        see(handle)
+        handle.tap()
+        handle.typeText("alex")
+        app.alerts.firstMatch.buttons["Save"].tap()
+        see(app.buttons["My mention handle"])
+        XCTAssertEqual(app.buttons["My mention handle"].label, "My mention handle, @alex")
+        XCTAssertEqual(app.buttons["Mentions"].label, "Mentions, On")
+        tap("Agent completions")
+        tap("Timed reminders")
+        XCTAssertEqual(app.buttons["Agent completions"].label, "Agent completions, On")
+        XCTAssertEqual(app.buttons["Timed reminders"].label, "Timed reminders, On")
+        shot("replica")
+    }
+
+    private func openPrivateTask() {
+        tap("Private")
+        let landed = NSPredicate { _, _ in
+            let back = self.app.buttons["Back"]
+            return back.exists && back.frame.minX < 25 && back.isHittable
+        }
+        let ready = XCTNSPredicateExpectation(predicate: landed, object: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 4), .completed)
+        if app.buttons["detail-fields"].value as? String == "collapsed" { tap("detail-fields") }
+    }
+
     func testConnectedProduct() {
         continueAfterFailure = false
         app.launchArguments = ["-manualSync"]
@@ -347,19 +383,19 @@ final class ServicesTests: XCTestCase {
         see(app.staticTexts["Synced"])
         tap("Done")
         tap("tab-All tasks")
+        if app.buttons["view-All"].exists { tap("view-All") }
         see(app.buttons["Remote title"])
         tap("view-settings")
         tap("App settings")
-        see(app.staticTexts["Synced library alerts aren’t available yet"])
-        shot("replica")
+        checkAlertPreferences()
+        if !app.buttons["Sync"].isHittable { app.swipeUp() }
         tap("Sync")
         tap("On this iPhone")
         checkSyncStatus("On iPhone")
         capture("Private")
         tap("tab-All tasks")
         tap("view-All")
-        tap("Private")
-        if !app.buttons["schedule"].exists { tap("detail-fields") }
+        openPrivateTask()
         tap("schedule")
         tap("Date and time")
         tap("Set reminder")
@@ -373,6 +409,10 @@ final class ServicesTests: XCTestCase {
         see(allow)
         allow.tap()
         see(app.staticTexts["1 scheduled"])
+        tap("Timed reminders")
+        see(app.staticTexts["0 scheduled"])
+        tap("Timed reminders")
+        see(app.staticTexts["1 scheduled"])
         shot("scheduled")
         app.terminate()
         app.launch()
@@ -383,8 +423,7 @@ final class ServicesTests: XCTestCase {
         tap("Done")
         tap("tab-All tasks")
         tap("view-All")
-        tap("Private")
-        if !app.buttons["schedule"].exists { tap("detail-fields") }
+        openPrivateTask()
         tap("schedule")
         tap("Day only")
         tap("Set reminder")
@@ -393,8 +432,7 @@ final class ServicesTests: XCTestCase {
         tap("App settings")
         see(app.staticTexts["0 scheduled"])
         tap("Done")
-        tap("Private")
-        if !app.buttons["assign"].exists { tap("detail-fields") }
+        openPrivateTask()
         tap("assign")
         see(app.textViews["Name or handle"])
         app.textViews["Name or handle"].tap()
@@ -464,7 +502,7 @@ final class ServicesTests: XCTestCase {
         see(app.buttons["Private"])
         tap("Browse")
         tap("Activity")
-        see(app.staticTexts["Activity"])
+        see(app.descendants(matching: .any)["activity-title"])
         shot("activity")
         tap("Cancel")
         tap("Done")
@@ -472,6 +510,7 @@ final class ServicesTests: XCTestCase {
         tap("App settings")
         tap("Task automation")
         tap("Auto-delete dropped tasks")
+        if !app.buttons["Preview changes"].isHittable { app.swipeUp() }
         tap("Preview changes")
         see(app.buttons["Apply library policies"])
         shot("preview")

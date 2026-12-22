@@ -75,6 +75,11 @@ struct Preview {
 }
 
 pub struct Preferences {
+    pub alerts: gtd_core::alerts::Preferences,
+    pub alert_handle: rune::TextEdit,
+    pub enable_mentions: bool,
+    pub alert_status: Option<&'static str>,
+    pub notification_permission: rune_notify::Permission,
     pub listener: crate::codex::Status,
     pub appearance: super::appearance::Appearance,
     pub hotkey: super::hotkey::Hotkey,
@@ -98,6 +103,31 @@ pub struct Preferences {
 }
 
 impl Preferences {
+    pub fn save_alerts(&mut self, toggle: u8) {
+        let mut next = self.alerts.clone();
+        next.mask ^= toggle;
+        next.handle = self
+            .alert_handle
+            .text
+            .trim()
+            .trim_start_matches('@')
+            .to_lowercase();
+        if !next.valid() {
+            self.alert_status = Some("Enter your @handle for mentions.");
+            return;
+        }
+        self.alert_handle = rune::TextEdit::new(next.handle.clone());
+        if next == self.alerts {
+            self.alert_status = None;
+            return;
+        }
+        self.alerts = next.clone();
+        self.alert_status = None;
+        let _ = self.worker.send(Request::Alerts(next));
+        if toggle != 0 && self.alerts.mask & toggle != 0 {
+            crate::notifications::enable(self.worker.clone());
+        }
+    }
     pub fn edit_days(&mut self, key: &'static str, original: u32) {
         let mut input = rune::TextEdit::new(original.to_string());
         input.anchor = 0;
@@ -119,6 +149,11 @@ impl Preferences {
         appearance: super::appearance::Appearance,
     ) -> Self {
         let mut settings = Self {
+            alerts: Default::default(),
+            alert_handle: rune::TextEdit::new(""),
+            enable_mentions: false,
+            alert_status: None,
+            notification_permission: rune_notify::Permission::Unavailable,
             listener: Default::default(),
             appearance,
             hotkey,

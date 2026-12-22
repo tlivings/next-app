@@ -30,7 +30,7 @@ export function probeHeaders(team, keyId, topic, device, key, now) {
   };
 }
 
-export async function send(headers, open = connect) {
+export async function send(headers, open = connect, alert = "Next push test") {
   const session = open("https://api.sandbox.push.apple.com");
   session.setTimeout(15000, () => session.destroy(new Error("APNs timeout")));
   try {
@@ -48,7 +48,7 @@ export async function send(headers, open = connect) {
         try { reason = JSON.parse(body).reason; } catch { /* Non-JSON rejection */ }
         reject(new Error("APNs " + status + " " + (reason ?? "unknown response")));
       });
-      request.end(JSON.stringify({ aps: { alert: "Next push test", sound: "default" } }));
+      request.end(JSON.stringify({ aps: { alert, sound: "default" } }));
     });
   } finally {
     session.destroy();
@@ -57,10 +57,10 @@ export async function send(headers, open = connect) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const [, , team, keyId, topic, path] = process.argv;
+    const [, , team, keyId, topic, path, alert] = process.argv;
     if (!path || process.stdin.isTTY) throw new Error("Pipe device token to node apns-probe.mjs TEAM KEY_ID BUNDLE_ID KEY_PATH");
     const key = createPrivateKey(readFileSync(path));
-    await send(probeHeaders(team, keyId, topic, readFileSync(0, "utf8").trim(), key, Date.now()));
+    await send(probeHeaders(team, keyId, topic, readFileSync(0, "utf8").trim(), key, Date.now()), connect, alert);
     console.log("APNs accepted the alert. Check the locked phone for delivery.");
   } catch (error) {
     console.error(error.message);

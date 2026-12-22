@@ -4,7 +4,10 @@ use std::ffi::CString;
 
 #[path = "../../../../sync/ios.rs"]
 mod bridge;
-fn other(_: &gtd_sync::Device, _: &str, _: &[u8]) -> gtd_sync::Result<()> {
+fn other(device: &gtd_sync::Device, command: &str, input: &[u8]) -> gtd_sync::Result<()> {
+    if command == "push" {
+        return device.register_push(input);
+    }
     Err("Unknown action".into())
 }
 #[unsafe(no_mangle)]
@@ -39,6 +42,9 @@ pub(super) struct Platform {
     pub status: String,
     pub claim: String,
     pub alerts: String,
+    pub alert_mask: u8,
+    pub alert_handle: String,
+    pub push_status: String,
     pub appearance: String,
     pub last_sync: String,
     pub resolve_from_settings: bool,
@@ -243,6 +249,13 @@ impl Phone {
                 "Compare the code on the approving device."
             }
             .into();
+        } else if let Some(value) = event.strip_prefix("alert-options:") {
+            if let Some((mask, handle)) = value.split_once(':') {
+                self.host.alert_mask = mask.parse().unwrap_or_default();
+                self.host.alert_handle = handle.into();
+            }
+        } else if let Some(status) = event.strip_prefix("push-status:") {
+            self.host.push_status = status.into();
         } else if let Some(status) = event.strip_prefix("alerts:") {
             self.host.alerts = status.into();
         } else if let Some(appearance) = event.strip_prefix("appearance:") {

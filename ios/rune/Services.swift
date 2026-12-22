@@ -32,6 +32,7 @@ extension NextScene {
 
   func sceneDidBecomeActive(_ scene: UIScene) {
     resume()
+    if ready { refreshAlerts() }
     #if NEXT_APNS_PROBE
       (UIApplication.shared.delegate as? NextDelegate)?.startPushProbe()
     #endif
@@ -94,7 +95,14 @@ extension NextScene {
     case "scan": scan()
     case "sync": synchronize()
     case "stop-sync": syncing?.cancel()
-    case "enable": reconcile(prompt: true)
+    case "enable":
+      UserDefaults.standard.set(4, forKey: "next.localAlerts")
+      refreshAlerts(prompt: true)
+    case "alert-handle": editAlertHandle(enable: false)
+    case _ where command.hasPrefix("alert-toggle:"):
+      if let bit = Int(command.dropFirst("alert-toggle:".count)), [1,2,4].contains(bit) {
+        toggleAlert(bit)
+      }
     case "settings":
       if let url = URL(string: UIApplication.openSettingsURLString) {
         UIApplication.shared.open(url)
@@ -138,6 +146,7 @@ extension NextScene {
       {
         if !ready {
           ready = true
+          refreshAlerts()
           #if NEXT_APNS_PROBE
             (UIApplication.shared.delegate as? NextDelegate)?.startPushProbe()
           #endif
@@ -262,7 +271,9 @@ extension NextScene {
       case .success(.synced) where joining:
         lock()
         open()
-      case .success(.synced): event("synced")
+      case .success(.synced):
+        event("synced")
+        if UserDefaults.standard.bool(forKey: "next.pushPending") { refreshAlerts() }
       case .success(.pending): event("pending")
       case .success(.awaitingApproval): event("approval")
       case _ where Task.isCancelled: event("stopped")
@@ -278,7 +289,7 @@ extension NextScene {
 
   private func reconcile(prompt: Bool = false) {
     let previous = planning
-    let desired = replica ? [] : plan
+    let desired = replica || alertMask & 4 == 0 ? [] : plan
     let token = generation
     planning = Task {
       await previous?.value
@@ -296,7 +307,8 @@ extension NextScene {
         alerts.cancel(id: request.identifier)
       }
       for notification in delivered
-      where !desired.contains(where: { $0.matches(notification.request) }) {
+      where !(notification.request.trigger is UNPushNotificationTrigger)
+        && !desired.contains(where: { $0.matches(notification.request) }) {
         alerts.center.removeDeliveredNotifications(withIdentifiers: [
           notification.request.identifier
         ])
@@ -315,7 +327,7 @@ extension NextScene {
       if stale || failed {
         status = "Check reminders again"
       } else if replica {
-        status = "Synced library alerts aren’t available yet"
+        status = allowed ? "Allowed" : "Alerts off"
       } else if !allowed {
         status = auth == .denied ? "Blocked in Settings" : "Alerts off"
       } else if missed > 0 {
@@ -480,5 +492,113 @@ final class WhenController: UIViewController, UIAdaptivePresentationControllerDe
       sheetPresentationController?.detents = [.custom { min(465, $0.maximumDetentValue) }]
     }
     sheetPresentationController?.prefersGrabberVisible = true
+  }
+}
+
+extension NextScene {
+  private var alertKey: String { replica ? "next.pushMask" : "next.localAlerts" }
+  private var alertMask: Int {
+    UserDefaults.standard.object(forKey: alertKey) as? Int ?? (replica ? 0 : 4)
+  }
+  private var mentionHandle: String { UserDefaults.standard.string(forKey: "next.mention") ?? "" }
+
+  private func toggleAlert(_ bit: Int) {
+    if replica && bit == 2 && alertMask & 2 == 0 && mentionHandle.isEmpty {
+      editAlertHandle(enable: true)
+      return
+    }
+    let mask = alertMask ^ bit
+    UserDefaults.standard.set(mask, forKey: alertKey)
+    if replica { UserDefaults.standard.set(true, forKey: "next.pushPending") }
+    refreshAlerts(prompt: mask & bit != 0)
+  }
+
+  private func editAlertHandle(enable: Bool) {
+    let dialog = UIAlertController(title: "My mention handle",
+      message: "Notify me when an agent uses this @handle.", preferredStyle: .alert)
+    dialog.addTextField { field in
+      field.placeholder = "@handle"
+      field.text = self.mentionHandle
+      field.autocorrectionType = .no
+      field.autocapitalizationType = .none
+    }
+    dialog.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+    dialog.addAction(UIAlertAction(title: "Save", style: .default) { [weak dialog] _ in
+      let value = (dialog?.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+      let handle = String(value.dropFirst(value.hasPrefix("@") ? 1 : 0)).lowercased()
+      guard !handle.isEmpty, handle.utf8.count <= 128,
+        handle.unicodeScalars.allSatisfy({ CharacterSet.alphanumerics.contains($0) || $0 == "_" || $0 == "-" })
+      else { self.event("push-status:Use letters, numbers, underscores or hyphens."); return }
+      UserDefaults.standard.set(handle, forKey: "next.mention")
+      if enable { self.toggleAlert(2) } else { self.refreshAlerts() }
+    })
+    window?.rootViewController?.present(dialog, animated: true)
+  }
+
+  func refreshAlerts(prompt: Bool = false) {
+    let defaults = UserDefaults.standard
+    #if NEXT_APNS
+    if replica, defaults.object(forKey: alertKey) == nil,
+       let handle = Bundle.main.object(forInfoDictionaryKey: "NextInitialAlertHandle") as? String,
+       !handle.isEmpty, !handle.hasPrefix("$(") {
+      defaults.set(handle, forKey: "next.mention")
+      defaults.set(7, forKey: alertKey)
+    }
+    #endif
+    event("alert-options:\(alertMask):\(mentionHandle)")
+    guard replica else { reconcile(prompt: prompt); return }
+    #if NEXT_APNS
+    alertRevision += 1
+    let revision = alertRevision
+    if alertMask == 0 {
+      if defaults.bool(forKey: "next.pushPending") { uploadAlerts(Data()) }
+      else { event("push-status:Off on this iPhone") }
+      return
+    }
+    defaults.set(true, forKey: "next.pushPending")
+    event("push-status:Connecting…")
+    Task {
+      let alerts = LocalAlerts(center: .current())
+      if prompt { _ = try? await alerts.authorize(quiet: false) }
+      let status = await alerts.center.notificationSettings().authorizationStatus
+      guard revision == alertRevision else { return }
+      if status == .authorized || status == .provisional {
+        UIApplication.shared.registerForRemoteNotifications()
+      } else {
+        event("push-status:Allow notifications in iOS Settings.")
+      }
+    }
+    #else
+    event("push-status:Requires a push-enabled build.")
+    #endif
+  }
+
+  func uploadAlerts(_ data: Data) {
+    guard replica, ready, let topic = Bundle.main.bundleIdentifier else { return }
+    let mask = alertMask
+    guard mask == 0 || !data.isEmpty else { return }
+    let registration: [String: Any] = [
+      "token": data.map { String(format: "%02x", $0) }.joined(),
+      "topic": topic,
+      "preferences": ["mask": mask, "handle": mentionHandle] as [String: Any]
+    ]
+    guard let bytes = try? JSONSerialization.data(withJSONObject: registration),
+      let payload = String(data: bytes, encoding: .utf8) else { return }
+    let previous = alertUpload
+    let revision = alertRevision
+    let client = self.client
+    event("push-status:Saving on main device…")
+    alertUpload = Task {
+      await previous?.value
+      guard revision == alertRevision else { return }
+      let result = await Task.detached { try? client.perform("push", ticket: payload) }.value
+      guard revision == alertRevision else { return }
+      UserDefaults.standard.set(result != 0, forKey: "next.pushPending")
+      if result == 0 {
+        event(mask == 0 ? "push-status:Off on this iPhone" : "push-status:Saved on main device")
+      } else {
+        event("push-status:Change pending. Check the main device and sync again.")
+      }
+    }
   }
 }

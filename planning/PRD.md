@@ -40,7 +40,7 @@ Make it easy to capture a thought, clarify what needs doing and choose work as y
 | R28 | Understand consequential changes | See what permanent deletion or a shorter retention period would affect before committing. Ask again if the affected scope changes. |
 | R29 | Keep pending work safe through upgrades and storage pressure | Preserve accepted local work. Explain when a new capture cannot be saved or an old request needs resolution. Never silently change queued intent. |
 | R31 | Use Next on iPhone | Open a native Rune app, capture, browse, search and edit against local SQLite with the network off. Resume after suspension and reconcile paired changes on reconnect. |
-| R32 | Notice remote activity | Opt into macOS alerts from synced changes and iPhone alerts via Hark. Keep each channel optional and preserve explicit review. |
+| R32 | Notice remote activity | Opt into independent Mac alerts and native iPhone pushes for agent completions, mentions and timed reminders. Keep review explicit. |
 
 Reminders bring work back to your attention. Leave urgency and priority to your judgment when you review the work. Next has no due dates or priority rankings. Recurring tasks are outside the current scope. You can revisit the same open task and add to its history each time.
 
@@ -76,7 +76,7 @@ In quick capture and task details, turn on the bell to choose Today, Tomorrow or
 
 If a reminder changes elsewhere while its editor is open, keep the proposed date and time visible alongside the newly saved schedule or Off. Let the owner cancel or explicitly replace it. Never clear a newer reminder from a stale view.
 
-Timed reminders surface in Next even without notification access. With permission, a running Mac acting as main posts the task title to Notification Center. Delivery to a Mac replica when Linux is main remains planned. On reopening it checks for missed reminders that still apply. An unconfirmed attempt stays visible in details. Set a new time to request another alert. Opening a notification does not acknowledge the reminder.
+Timed reminders surface in Next even without notification access. A running Mac acting as main can post the task title and track its delivery receipt. A whole-library Mac replica can alert locally from its latest synced snapshot. Day-only reminders are silent. Opening an alert does not acknowledge the reminder.
 
 ### Projects and areas
 

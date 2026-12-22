@@ -188,8 +188,11 @@ def test(device, project, outcome=None, automation=False):
         assert ui.wait(timeout=210) == 0
         mac(root, "once")
         for path in [data / "Joined/replica.db", root / "linux/main.db", root / "mac.db"]:
-            assert query(path, "SELECT title FROM tasks ORDER BY title") == [
-                ("Pull 1",), ("Pull 2",), ("Pull 3",), ("Remote title",)]
+            tasks = query(path, "SELECT title FROM tasks ORDER BY title")
+            assert tasks == [("Pull 1",), ("Pull 3",), ("Remote title",)], (path.name, tasks)
+            # The Notes destination creates an independent note on the second pull.
+            notes = query(path, "SELECT body FROM notes JOIN note_filing ON note_id=notes.id WHERE body='Pull 2' AND direct=0")
+            assert notes == [("Pull 2",)], (path.name, notes)
             assert query(path, "PRAGMA integrity_check") == [("ok",)]
         assert query(data / "Next/tasks.db", "SELECT title FROM tasks") == [("Private",)]
         local = data / "Next/tasks.db"

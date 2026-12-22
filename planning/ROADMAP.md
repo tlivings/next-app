@@ -92,7 +92,7 @@ A transfer trial verified that Linux could become the main device and the Mac co
 
 ### Remote activity notifications
 
-Planned [Mac and Hark alerts](ARCHITECTURE.md#remote-activity-alerts-r32) need separate tests for replay, backlog, revocation and handoff. Check provider acceptance and phone delivery separately. Keep Unseen and scheduled reminders independent.
+[Mac and APNs alerts](ARCHITECTURE.md#remote-activity-alerts-r32) have per-device settings. Isolated tests cover registration, refusal, restart, revocation, mention boundaries and due times. The manual sandbox probe reached a physical phone. Check automatic OS delivery, interruption and handoff independently.
 
 ## Phase 2.5 · Shared client foundation
 
