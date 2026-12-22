@@ -54,18 +54,17 @@ extension NextScene {
 
   @objc func pulled(_ gesture: UIPanGestureRecognizer) {
     let delta = gesture.translation(in: gesture.view)
-    let ready = delta.y >= 60 && delta.y > abs(delta.x) * 1.5
+    let distance = delta.y > abs(delta.x) * 1.5 ? min(Int(delta.y), 240) : 0
     switch gesture.state {
     case .began:
-      pullArmed = false
+      pullDistance = 0
       if delta.y > abs(delta.x) { pullFeedback.prepare() }
       event("drag")
-    case .changed where ready != pullArmed:
-      pullArmed = ready
-      event(ready ? "armed" : "disarmed")
+    case .changed where distance != pullDistance:
+      pullDistance = distance
+      event("pull-distance:\(distance)")
     case .ended:
-      if ready && !pullArmed { event("armed") }
-      event(ready ? "pull" : "cancel-pull")
+      event(distance >= 60 ? "pull" : "cancel-pull")
     case .cancelled, .failed: event("cancel-pull")
     default: break
     }

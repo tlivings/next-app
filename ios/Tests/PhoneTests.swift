@@ -697,7 +697,7 @@ final class PhoneTests: XCTestCase {
 
     func testTaskDetailLayout() {
         continueAfterFailure = false
-        app.launchArguments = ["-taskDetail"]
+        app.launchArguments = ["-taskDetail", "-next.appearance", "Dark"]
         app.launchEnvironment = ["NEXT_FAULT": "task-detail"]
         app.launch()
         defer { app.terminate() }
@@ -712,7 +712,11 @@ final class PhoneTests: XCTestCase {
         let onScreen = NSPredicate { _, _ in fields.isHittable && abs(fields.frame.midX - self.app.frame.midX) < 2 }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: onScreen, object: fields)], timeout: 4), .completed)
         shot("simplified-task-detail")
-        see(app.staticTexts["No notes yet"])
+        let detailX = fields.frame.minX
+        func checkHeading(_ label: String) {
+            XCTAssertEqual(see(app.staticTexts[label]).frame.minX, detailX, accuracy: 1)
+        }
+        checkHeading("No notes yet")
         fields.tap()
         let project = see(app.buttons["detail-project"])
         let landed = NSPredicate { _, _ in
@@ -729,12 +733,23 @@ final class PhoneTests: XCTestCase {
         XCTAssertLessThan(project.frame.maxY, area.frame.minY)
         XCTAssertLessThan(area.frame.maxY, assignee.frame.minY)
         shot("task-detail-fields")
+        checkHeading("No notes yet")
         for (message, heading) in [("Order the paper stars in ivory.", "1 note"), ("Two packs are on hold.", "2 notes")] {
             see(app.textViews["Message"]).tap()
             app.typeText(message)
             tap("send-message")
-            see(app.staticTexts[heading])
+            checkHeading(heading)
+            if heading == "1 note" {
+                tap("Back")
+                see(row).tap()
+                let returned = XCTNSPredicateExpectation(predicate: onScreen, object: fields)
+                XCTAssertEqual(XCTWaiter.wait(for: [returned], timeout: 4), .completed)
+                XCTAssertFalse(project.exists)
+                checkHeading(heading)
+                shot("task-detail-one-note")
+            }
         }
+        shot("task-detail-note-count")
     }
 
     private func waitForPush() {
@@ -759,18 +774,26 @@ final class PhoneTests: XCTestCase {
         app.launchArguments = ["-manualSync", "-feedback"]
         app.launch()
         defer { app.terminate() }
-        func pull() {
+        func pull(above content: XCUIElement) {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.80))
+            let restingY = content.frame.minY
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 38)))
+            XCTAssertFalse(app.staticTexts["Updated"].exists)
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 110)))
             let updated = see(app.staticTexts["Updated"])
+            XCTAssertLessThanOrEqual(updated.frame.maxY, content.frame.minY)
             shot("pull-feedback")
             XCTAssertTrue(updated.waitForNonExistence(timeout: 4))
+            let restored = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                abs(content.frame.minY - restingY) <= 1
+            }, object: content)
+            XCTAssertEqual(XCTWaiter.wait(for: [restored], timeout: 3), .completed)
         }
         see(app.buttons["create"])
-        pull()
+        pull(above: app.descendants(matching: .any)["page"])
         tap("activity")
         see(app.buttons["Cancel"])
-        pull()
+        pull(above: app.buttons["activity-Unseen"])
         tap("Cancel")
         for title in ["Dismiss change", "Expire change", "Reverse change"] {
             tap("create")
@@ -833,10 +856,17 @@ final class PhoneTests: XCTestCase {
         }
         see(app.buttons["create"])
         let tabs = ["tab-Next", "tab-Review", "tab-All tasks", "tab-Search"].map { see(app.buttons[$0]) }
+        let positions = tabs.map { $0.frame.midX }
         for (left, right) in zip(tabs, tabs.dropFirst()) { XCTAssertLessThanOrEqual(left.frame.maxX, right.frame.minX) }
         tap("tab-Review")
         XCTAssertEqual(see(app.descendants(matching: .any)["page"]).label, "Review")
+        XCTAssertFalse(see(app.buttons["create"]).isEnabled)
+        for (tab, position) in zip(tabs, positions) {
+            XCTAssertEqual(tab.frame.midX, position, accuracy: 1)
+        }
+        shot("review-stable-dock")
         tap("tab-Next")
+        XCTAssertTrue(see(app.buttons["create"]).isEnabled)
         shot("next-initial")
         tap("create")
         focusTitle()
@@ -1025,8 +1055,21 @@ final class PhoneTests: XCTestCase {
         see(app.staticTexts["You’re caught up"])
         XCTAssertFalse(app.buttons["Mark all as seen"].exists)
         shot("activity-unseen")
+        let compactTop = unseenTab.frame.minY
         tap("activity-All activity")
         XCTAssertTrue(see(app.buttons["activity-All activity"]).isSelected)
+        let expanded = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            allTab.frame.minY < compactTop - 20 && allTab.isHittable
+        }, object: allTab)
+        XCTAssertEqual(XCTWaiter.wait(for: [expanded], timeout: 3), .completed)
+        shot("activity-expanded")
+        XCTAssertLessThan(allTab.frame.minY, compactTop)
+        tap("activity-Unseen")
+        let contracted = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            abs(unseenTab.frame.minY - compactTop) <= 1 && unseenTab.isHittable
+        }, object: unseenTab)
+        XCTAssertEqual(XCTWaiter.wait(for: [contracted], timeout: 3), .completed)
+        XCTAssertEqual(unseenTab.frame.minY, compactTop, accuracy: 1)
         tap("Cancel")
         tap("activity")
         XCTAssertTrue(see(app.buttons["activity-Unseen"]).isSelected)

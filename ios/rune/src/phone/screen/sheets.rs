@@ -822,16 +822,14 @@ impl Style {
             .px(if task_entry { 20. } else { 14. })
             .py(14.)
             .gap(8.)
-            .max_h(if task_entry { available } else { (available - 8.).max(90.) })
-            .child(bar);
+            .max_h(if task_entry { available } else { (available - 8.).max(90.) });
         if task_entry {
             content = content.h(available);
         }
-        if matches!(sheet, Sheet::Activity | Sheet::Unseen)
-            && let Some(message) = s.host.pull_message
-        {
-            content = content.child(row().center()
-                .child(self.label(message, 14., 600., self.blue).wrap()));
+        if matches!(sheet, Sheet::Activity | Sheet::Unseen) && s.activity_task.is_none() {
+            content = content.child(col().child(bar).child(self.pull_header(s)));
+        } else {
+            content = content.child(bar);
         }
         if let Some(err) = s.error {
             content = content.child(self.label(err, 15., 500., self.t.text).wrap());

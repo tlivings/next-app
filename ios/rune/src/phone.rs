@@ -179,6 +179,7 @@ struct Phone {
     reminder_gaps: std::collections::HashSet<rune_headless::DateValue>,
     navigation: Navigation,
     page_lands_at: Option<f64>,
+    panel_lands_at: Option<f64>,
     area: Option<String>,
     projects: [Option<Location>; 5],
     scroll_offsets: Arc<Mutex<HashMap<String, f64>>>,
@@ -214,6 +215,15 @@ fn id() -> String {
 }
 
 impl Phone {
+    fn animate_panel(&mut self, tx: &mut Tx) {
+        tx.animated();
+        tx.motion_curve(rune::Curve::tween(0.25, rune::Easing::EASE_OUT));
+        // Republish resting accessibility frames after the sheet or list has moved.
+        let deadline = tx.clock() + 0.30;
+        self.panel_lands_at = Some(deadline);
+        tx.wake_at_key(rune::WakeKey::new(3), deadline);
+    }
+
     fn project(&self) -> Option<&Location> {
         if self.in_review() {
             None
@@ -998,6 +1008,10 @@ unsafe extern "C" fn next_open(
         }
         if s.page_lands_at.is_some_and(|deadline| now >= deadline) {
             s.page_lands_at = None;
+            changed = true;
+        }
+        if s.panel_lands_at.is_some_and(|deadline| now >= deadline) {
+            s.panel_lands_at = None;
             changed = true;
         }
         changed

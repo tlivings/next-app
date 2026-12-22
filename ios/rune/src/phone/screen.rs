@@ -276,20 +276,46 @@ impl Style {
                 ),
             );
         }
-        row().items_center().gap(12.).child(tabs).children(s.view_capture().map(|entry| {
+        let mut dock = row().items_center().gap(12.).child(tabs);
+        if s.in_review() {
+            return dock.child(row().key("create").role("button").label("New task")
+                .disabled(true).size(54., 54.).center().radius(27.)
+                .fill(self.t.text_secondary.alpha(0.12))
+                .child(icon(&PLUS, 28.).color(self.t.text_secondary)));
+        }
+        if let Some(entry) = s.view_capture() {
             let label = match entry {
                 CaptureEntry::Note => "New note",
                 CaptureEntry::ChooseDestination => "Choose where to add a task",
                 _ => "New task",
             };
-            button("create", label, move |s, tx| s.capture(entry, tx))
+            dock = dock.child(button("create", label, move |s, tx| s.capture(entry, tx))
             .size(54., 54.)
             .center()
             .radius(27.)
             .fill(self.blue)
             .shadow(2., 6., self.blue.alpha(0.18))
-            .child(icon(&PLUS, 28.).color(self.t.card))
-        }))
+            .child(icon(&PLUS, 28.).color(self.t.card)));
+        }
+        dock
+    }
+
+    fn pull_header(&self, s: &Phone) -> El {
+        let height = s.host.pull_height;
+        let mut header = row().key("pull-header").h(height).shrink_by(0.)
+            .center().gap(8.).clip_rounded(0.);
+        if height >= 18. {
+            let glyph = icon(&SYNC, 18.).color(self.blue);
+            header = header.child(if s.host.refreshing {
+                glyph.looping(rune::LoopSpec::rotation(1.0))
+            } else {
+                glyph.rotate((height / 56.).min(1.) * std::f32::consts::TAU)
+            });
+        }
+        if let Some(message) = s.host.pull_message {
+            header = header.child(self.label(message, 14., 600., self.blue).wrap());
+        }
+        header
     }
 
     fn list(&self, s: &Phone, data: &TaskSnapshot) -> El {
@@ -833,7 +859,8 @@ impl Style {
             s.expanded_detail = (!expanded).then(|| task_id.clone());
         }).expanded(expanded).min_h(48.).child(self.label("Details", 16., 600., self.t.text))
             .child(space()).child(icon(if expanded { &DOWN } else { &RIGHT }, 16.).color(self.t.text_secondary));
-        let mut fields = col().fill(self.t.card).radius(14.).px(14.).child(disclosure);
+        let detail_inset = 14.;
+        let mut fields = col().fill(self.t.card).radius(14.).px(detail_inset).child(disclosure);
         if expanded { fields = fields.child(info); }
         let mut body = col()
             .key("thread")
@@ -943,7 +970,8 @@ impl Style {
             );
         }
         let heading = gtd_core::task_view::task_note_count_label(task.note_count);
-        let (entries, actions) = self.entries(s, self.label(heading, 14., 500., self.t.text_secondary));
+        let heading = self.label(heading, 14., 500., self.t.text_secondary).ml(detail_inset);
+        let (entries, actions) = self.entries(s, heading);
         col()
             .absolute(0., 0.)
             .w_full()
@@ -1055,7 +1083,10 @@ pub(super) fn view(s: &Phone, cx: &mut Cx<Phone>) -> El {
         .pl(left + 18.).pr(right + 18.).pt(10.).pb(bottom.max(style.keyboard) + 6.);
     let mut root = col().w_full().h_full()
         .fill(if s.library_home() || s.in_review() { style.t.bg } else { style.t.card })
-        .child(toolbar).child(pages).child(dock);
+        .child(toolbar)
+        .children((s.sheet.is_none() && s.detail.is_none() && s.topic.is_none())
+            .then(|| style.pull_header(s)))
+        .child(pages).child(dock);
     if let Some(task) = s.selected() {
         root = root.child(style.detail(s, data, task));
     }
@@ -1064,14 +1095,6 @@ pub(super) fn view(s: &Phone, cx: &mut Cx<Phone>) -> El {
     }
     if let Some(sheet) = &s.sheet {
         root = root.child(style.sheet(s, data, sheet));
-    }
-    if let Some(message) = s.host.pull_message
-        && s.sheet.is_none() && s.detail.is_none() && s.topic.is_none()
-    {
-        root = root.child(row().absolute(0., style.inset[0] + 54.).w_full().center()
-            .child(row().radius(18.).fill(style.t.card).px(16.).py(8.)
-                .shadow(2., 8., Color::BLACK.alpha(0.14))
-                .child(style.label(message, 14., 600., style.blue).wrap())));
     }
     if s.busy || s.refresh_failed || (s.sheet.is_none() && s.error.is_some()) {
         if s.busy {

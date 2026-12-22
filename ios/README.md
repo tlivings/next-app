@@ -34,6 +34,8 @@ Tap **+** to create a task in the current list or project, or a new conversation
 
 ## Find your way around
 
+Review keeps the tabs in place and disables **+**. In Activity, switch between **Unseen** and **All activity** to resize the panel to the feed. Pull down at the top of a list or Activity and release after the haptic to refresh. The status appears above the content and closes automatically.
+
 The tab bar opens **Next**, **Review**, **Library** and **Search**, in that order. **Library** includes Next, All tasks, Reminders, Notes and Review. Expand **More** for Maybe later, Completed and Dropped. Use the folder-plus in the Library toolbar to create a project. The reorder icon appears when multiple projects can be arranged. Upcoming reminders expand inline on Next. The dedicated Reminders view pins Today above a dated timeline and lets you expand gaps between reminders.
 
 Next shows the task title, with filing or reminder context when available. From an empty Next, tap **Start review** or the **Review** tab to open the first candidate. Both resume the current card if a review is underway. **Browse Library** becomes the primary action when the current focus has nothing to review. Open a task to see its notes and composer. Expand **Details** to change filing, assignment, Next status or reminder.

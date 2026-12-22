@@ -53,13 +53,12 @@ impl Phone {
             tx.animated();
             self.activity_return = self.sheet.take().filter(|sheet| matches!(sheet, Sheet::Library | Sheet::Reader));
         } else {
-            // Filtering can collapse a full feed to one line. Keep the close target in sync.
-            tx.instant();
+            tx.scroll_to_y("fields-Activity", 0.);
+            self.animate_panel(tx);
         }
         self.activity_task = None;
         if matches!(page, Sheet::Activity) {
             self.activity_limit = 100;
-            self.host.read.activity.clear();
             self.send(Request::Activity(None, self.activity_limit));
         }
         self.sheet = Some(page);
@@ -585,7 +584,9 @@ impl Style {
                             (Sheet::Activity, Sheet::Activity) | (Sheet::Unseen, Sheet::Unseen));
                         scope = scope.child(
                             button(format!("activity-{label}"), label, move |s, tx| {
-                                s.open_activity(candidate.clone(), tx);
+                                if !selected {
+                                    s.open_activity(candidate.clone(), tx);
+                                }
                             })
                             .grow(1.)
                             .min_w(0.)
@@ -614,10 +615,19 @@ impl Style {
                     }
                     list = list.child(scope);
                 }
+                let scope = list;
+                let fade = Curve::tween(0.16, Easing::EASE_OUT);
+                list = col().gap(7.).key(if matches!(sheet, Sheet::Unseen) {
+                    "unseen-events"
+                } else {
+                    "all-events"
+                }).transition(Transition::opacity()).transition_motion(fade, fade);
                 let mut events: Vec<_> = if matches!(sheet, Sheet::Unseen) {
                     data.data.unseen.values().flatten().collect()
-                } else {
+                } else if s.host.read.activity_task == s.activity_task {
                     s.host.read.activity.iter().collect()
+                } else {
+                    Vec::new()
                 };
                 events.retain(|e| {
                     s.activity_task.is_some() || s.area.is_none() || s.area == e.area_id
@@ -745,12 +755,14 @@ impl Style {
                     }
                     list = list.child(item);
                 }
-                if matches!(sheet, Sheet::Activity) && s.host.read.more_activity {
+                if matches!(sheet, Sheet::Activity) && s.host.read.activity_task == s.activity_task
+                    && s.host.read.more_activity {
                     list = list.child(self.action("Show older activity", |s, _| {
                         s.activity_limit += 100;
                         s.send(Request::Activity(s.activity_task.clone(), s.activity_limit));
                     }));
                 }
+                list = scope.child_exit(Transition::opacity()).child_exit_motion(fade).child(list);
             }
             Sheet::NoteOptions => {
                 for (label, filter) in [

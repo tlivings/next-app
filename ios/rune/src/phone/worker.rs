@@ -88,6 +88,7 @@ fn read(
                 },
                 replica: status.replica,
                 more_activity: activity.more,
+                activity_task: activity_task.map(str::to_owned),
                 activity: activity.hits.into_iter().filter_map(|h| h.event).collect(),
                 reviews: q.rediscover(Owner, clock_ms)?,
                 available_review_scopes: if status.role.project_only() {
@@ -154,6 +155,7 @@ pub(super) fn run(path: String, rx: Receiver<Request>, ui: AppHandle<Phone>, rep
     let mut activity_limit = 100;
     let mut waiting_reviews = HashMap::<Option<String>, String>::new();
     for request in rx {
+        let loading_activity = matches!(&request, Request::Activity(..));
         let pull_result = matches!(&request, Request::Reconcile(..))
             || (!replica && matches!(&request, Request::Refresh));
         let refreshing = matches!(
@@ -478,6 +480,9 @@ pub(super) fn run(path: String, rx: Receiver<Request>, ui: AppHandle<Phone>, rep
                     s.detail = None;
                 }
                 s.publish(read);
+                if (loading_activity || show_all_activity) && matches!(s.sheet, Some(Sheet::Activity)) {
+                    s.animate_panel(tx);
+                }
                 let limit = s
                     .results
                     .as_ref()

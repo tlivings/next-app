@@ -44,6 +44,7 @@ pub(super) struct Platform {
     pub resolve_from_settings: bool,
     pub project_only: bool,
     pub pull_start: Option<String>,
+    pub pull_height: f32,
     pub pull_message: Option<&'static str>,
     pub refreshing: bool,
     pub pull_timer: u64,
@@ -60,6 +61,7 @@ pub(super) struct Read {
     pub replica: Option<ReplicaStatus>,
     pub project_only: bool,
     pub activity: Vec<gtd_core::Activity>,
+    pub activity_task: Option<String>,
     pub more_activity: bool,
     pub reviews: Vec<gtd_core::ReviewWindow>,
     pub available_review_scopes: Vec<Option<String>>,
@@ -206,7 +208,26 @@ impl Phone {
         if let Some(token) = event.strip_prefix("expire-pull:") {
             if token.parse() == Ok(self.host.pull_timer) {
                 self.host.pull_message = None;
+                self.host.pull_height = 0.;
+                self.animate_panel(tx);
             }
+            return;
+        }
+        if let Some(distance) = event.strip_prefix("pull-distance:") {
+            if self.host.pull_start.is_none() {
+                tx.live_only();
+                return;
+            }
+            let Ok(distance) = distance.parse::<u16>() else { return };
+            if distance >= 60 && self.host.pull_message.is_none() && !self.busy
+                && self.host.sync != Some(SyncHealth::Syncing)
+            {
+                self.host.call("pull-haptic");
+            }
+            self.host.pull_message = (distance >= 60).then_some("Release to refresh");
+            self.host.pull_height = f32::from(distance.min(60)) * (56. / 60.)
+                + f32::from(distance.saturating_sub(60)) * 0.15;
+            tx.instant();
             return;
         }
         if let Some(code) = event.strip_prefix("claim:") {
@@ -259,21 +280,24 @@ impl Phone {
                 "quick-entry" => self.quick_entry(tx),
                 "drag" if !self.host.refreshing => {
                     self.host.pull_start = self.pull_at_top();
-                }
-                "armed" if self.host.pull_start.is_some() => {
-                    if !self.busy && self.host.sync != Some(SyncHealth::Syncing) {
-                        self.host.call("pull-haptic");
-                    }
-                    self.host.pull_timer += 1;
-                    self.host.pull_message = Some("Release to refresh");
-                }
-                "disarmed" if self.host.pull_start.is_some() => self.host.pull_message = None,
-                "pull" | "cancel-pull" if self.host.pull_start.is_some() => {
-                    self.host.pull_message = None;
-                    if self.host.pull_start.take() == self.pull_at_top() && event == "pull" && !self.busy {
-                        self.host.refreshing = true;
+                    if self.host.pull_start.is_some() {
                         self.host.pull_timer += 1;
-                        self.host.pull_message = Some("Refreshing…");
+                        self.host.pull_message = None;
+                        self.host.pull_height = 0.;
+                    }
+                }
+                "pull" | "cancel-pull" if self.host.pull_start.is_some() => {
+                    let released = self.host.pull_start.take() == self.pull_at_top() && event == "pull" && !self.busy;
+                    if !released && self.host.pull_height == 0. {
+                        return;
+                    }
+                    self.host.pull_message = None;
+                    self.host.pull_height = 0.;
+                    self.animate_panel(tx);
+                    if released {
+                        self.host.refreshing = true;
+                        self.host.pull_height = 56.;
+                        self.host.pull_message = Some(if self.host.replica { "Syncing…" } else { "Refreshing…" });
                         self.sync_now();
                     }
                 }

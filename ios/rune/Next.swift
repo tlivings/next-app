@@ -42,7 +42,7 @@ final class NextScene: UIResponder, UIWindowSceneDelegate, UIGestureRecognizerDe
   var replica = false
   var syncing: Task<Void, Never>?
   var refresh: Task<Void, Never>?
-  var pullArmed = false
+  var pullDistance = 0
   let pullFeedback = UISelectionFeedbackGenerator()
   let completionFeedback = UIImpactFeedbackGenerator(style: .medium)
   var planning: Task<Void, Never>?
