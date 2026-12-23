@@ -256,6 +256,10 @@ final class NextScene: UIResponder, UIWindowSceneDelegate, UIGestureRecognizerDe
         else { return }
         let controller = UIViewController()
         controller.view = Unmanaged<UIView>.fromOpaque(pointer).takeRetainedValue()
+        // Keep Rune's row lift alive when the large content viewer recognizes a hold.
+        for case let viewer as UILargeContentViewerInteraction in controller.view.interactions {
+          viewer.gestureRecognizerForExclusionRelationship.cancelsTouchesInView = false
+        }
         let back = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(swipe(_:)))
         back.edges = .left
         controller.view.addGestureRecognizer(back)

@@ -291,7 +291,7 @@ impl Phone {
         } else {
             match event {
                 "quick-entry" => self.quick_entry(tx),
-                "drag" if !self.host.refreshing && !self.dragging_row => {
+                "drag" if !self.host.refreshing && self.row_drag.is_none() => {
                     self.host.pull_start = self.pull_at_top();
                     if self.host.pull_start.is_some() {
                         self.host.pull_timer += 1;

@@ -291,7 +291,7 @@ if __name__ == "__main__":
                 with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
                     assert db.execute("SELECT mode FROM sort_preferences").fetchall() == [('"Custom"',)]
                     assert db.execute("SELECT title FROM task_slots JOIN tasks USING(id) ORDER BY project_rank DESC").fetchall() == [("B",), ("D",), ("A",), ("C",)]
-                    assert db.execute("SELECT count(*) FROM changes WHERE kind='ReorderView'").fetchone() == (3,)
+                    assert db.execute("SELECT count(*) FROM changes WHERE kind='ReorderView'").fetchone() == (5,)
             elif args.projects:
                 data = Path(simctl("get_app_container", args.device, bundle, "data"))
                 verify_projects(data / "Library/Application Support")

@@ -6,6 +6,7 @@ mod controls;
 mod library;
 mod organization;
 mod reorder;
+pub(super) use reorder::RowDrag;
 mod review;
 mod search;
 mod settings;
@@ -89,6 +90,7 @@ struct Style {
     scale: f32,
     inset: [f32; 4],
     keyboard: f32,
+    width: f32,
     height: f32,
 }
 
@@ -615,7 +617,7 @@ impl Style {
         if view.list == List::Reminders {
             return self.scheduled_task(s, data, view, task, !divider);
         }
-        col()
+        col().key(format!("item-{}", task.id))
             .children(divider.then(|| el().h(1.).ml(44.).fill(self.t.separator)))
             .child(self.task_row(s, data, view, task))
     }
@@ -656,6 +658,13 @@ impl Style {
     }
 
     fn task_row(&self, s: &Phone, data: &TaskSnapshot, view: &gtd_core::task_view::TaskView<'_>, task: &Task) -> El {
+        let dated = view.list == List::Next && (!task.next || task.reminder_ms.is_some_and(|at| at <= data.clock_ms));
+        let draggable = !dated && view.can_reorder(task) && view.view().sort_view().is_some();
+        let line = self.task_line(s, data, view, task, draggable);
+        if draggable { self.drop_slot(s, line, &task.id, false) } else { line }
+    }
+
+    fn task_line(&self, s: &Phone, data: &TaskSnapshot, view: &gtd_core::task_view::TaskView<'_>, task: &Task, draggable: bool) -> El {
         let key = &task.id;
         let offers = view.projection(task).offers;
         let mut leading = el().size(44., 44.).center();
@@ -739,9 +748,8 @@ impl Style {
                 .child(self.label(&task.title, 15.5, 520., title_color).truncate())
                 .children(metadata));
         let mut line = row().key(format!("row-{key}")).items_center().child(leading);
-        let dated = view.list == List::Next && (!task.next || task.reminder_ms.is_some_and(|at| at <= data.clock_ms));
-        line = line.child(if !dated && view.can_reorder(task) && view.view().sort_view().is_some() {
-            self.reorderable(s, title, key, &task.title, false)
+        line = line.child(if draggable {
+            self.drag_source(title, key, false)
         } else {
             title
         });
@@ -1057,6 +1065,7 @@ pub(super) fn view(s: &Phone, cx: &mut Cx<Phone>) -> El {
         scale: cx.system_text_scale(),
         inset: cx.safe_area(),
         keyboard: cx.keyboard_inset(),
+        width: cx.window_size().0,
         height: cx.window_size().1,
     };
     let Some(data) = &s.data else {
@@ -1107,10 +1116,14 @@ pub(super) fn view(s: &Phone, cx: &mut Cx<Phone>) -> El {
     if let Some(sheet) = &s.sheet {
         root = root.child(style.sheet(s, data, sheet));
     }
-    if s.busy || s.refresh_failed || (s.sheet.is_none() && s.error.is_some()) {
-        if s.busy {
-            root = root.inert();
+    if s.busy {
+        root = root.inert();
+        // The floating row already shows the pending move.
+        if s.row_drag.is_some() {
+            return root;
         }
+    }
+    if s.busy || s.refresh_failed || (s.sheet.is_none() && s.error.is_some()) {
         let mut bar = row()
             .absolute(16., style.inset[0] + 4.)
             .px(12.)

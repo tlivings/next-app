@@ -112,7 +112,7 @@ impl Phone {
 }
 
 impl Style {
-    fn library_row(
+    pub(super) fn library_row(
         &self,
         key: impl Into<String>,
         name: &str,
@@ -257,7 +257,8 @@ impl Style {
                 move |s, tx| s.open_project(Tab::All, place.clone(), tx),
             );
             projects = projects.child(if !s.host.project_only && visible.len() > 1 {
-                self.reorderable(s, project_row, &project.id, &project.name, true)
+                let source = self.drag_source(project_row, &project.id, true);
+                self.drop_slot(s, source, &project.id, true)
             } else {
                 project_row
             });

@@ -391,6 +391,11 @@ pub(super) fn run(path: String, rx: Receiver<Request>, ui: AppHandle<Phone>, rep
                     });
                 }
             } else {
+                if matches!(s.attempt, Some(Attempt::Single(LibraryWrite::ReorderView(_), _)))
+                    && s.row_drag.take().is_some()
+                {
+                    s.animate_panel(tx);
+                }
                 match result {
                     Ok(()) => {
                         if completing {

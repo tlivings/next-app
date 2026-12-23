@@ -1926,17 +1926,27 @@ final class PhoneTests: XCTestCase {
             tap("Team")
             waitForPush()
         }
-        func drag(_ title: String, below target: String) {
-            let end = see(app.buttons[target]).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        func drag(_ title: String, to target: String, above: Bool = false) {
+            var last = CGRect.null
+            let settled = NSPredicate { _, _ in
+                let source = self.app.buttons[title]
+                let frame = source.frame
+                defer { last = frame }
+                return frame == last && source.isHittable && self.app.buttons[target].isHittable
+            }
+            let visible = XCTNSPredicateExpectation(predicate: settled, object: app)
+            XCTAssertEqual(XCTWaiter.wait(for: [visible], timeout: 4), .completed)
+            let end = see(app.buttons[target]).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.2 : 0.8))
             let start = see(app.buttons[title]).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             start.press(forDuration: 1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
             let moved = NSPredicate { _, _ in
-                self.app.buttons[title].frame.midY > self.app.buttons[target].frame.midY
+                let delta = self.app.buttons[title].frame.midY - self.app.buttons[target].frame.midY
+                return above ? delta < 0 : delta > 0
             }
             let ready = XCTNSPredicateExpectation(predicate: moved, object: app)
             if XCTWaiter.wait(for: [ready], timeout: 4) != .completed {
                 shot("drag-failed")
-                XCTFail("Expected \(title) below \(target)")
+                XCTFail("Expected \(title) \(above ? "above" : "below") \(target)")
             }
         }
         openTeam()
@@ -1945,12 +1955,14 @@ final class PhoneTests: XCTestCase {
         shot("task-sort")
         tap("Updated")
         see(app.buttons["A"])
-        drag("A", below: "B")
+        drag("D", to: "A", above: true)
+        drag("D", to: "C")
+        drag("A", to: "B")
         XCTAssertLessThan(see(app.buttons["B"]).frame.midY, see(app.buttons["A"]).frame.midY)
         tap("Select")
         tap("Select A")
         tap("Select C")
-        drag("C", below: "D")
+        drag("C", to: "D")
         XCTAssertLessThan(see(app.buttons["D"]).frame.midY, see(app.buttons["A"]).frame.midY)
         app.terminate()
         app.launch()
@@ -1965,7 +1977,7 @@ final class PhoneTests: XCTestCase {
         tap("Back")
         waitForLibraryDirectory()
         let studioFirst = see(app.buttons["Studio"]).frame.midY < see(app.buttons["Team"]).frame.midY
-        drag(studioFirst ? "Studio" : "Team", below: studioFirst ? "Team" : "Studio")
+        drag(studioFirst ? "Studio" : "Team", to: studioFirst ? "Team" : "Studio")
         shot("drag-project")
     }
 
