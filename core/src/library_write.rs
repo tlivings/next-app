@@ -27,6 +27,19 @@ pub enum LibraryWrite {
 }
 
 impl LibraryWrite {
+    pub(crate) fn project_management(&self) -> bool {
+        matches!(
+            self,
+            Self::CreateProject(_)
+                | Self::SetProjectArea(_)
+                | Self::CloseProject(_)
+                | Self::Manage(
+                    _,
+                    Management::RenameProject { .. } | Management::ReopenProject { .. }
+                )
+        )
+    }
+
     pub fn operation_id(&self) -> &str {
         match self {
             Self::Convert(c) => c.operation_id(),
@@ -62,7 +75,11 @@ impl LibraryWrite {
             write.check_scope(tx, access, project.as_deref())?;
             return write.execute(tx, access, now, project.as_deref());
         }
-        if !matches!(access, Access::Owner) {
+        if !matches!(access, Access::Owner)
+            && !(matches!(access, Access::Agent)
+                && self.project_management()
+                && participants::is_library_agent(tx)?)
+        {
             let used = tx
                 .prepare("SELECT 1 FROM changes WHERE operation_id=?")?
                 .exists([self.operation_id()])?;

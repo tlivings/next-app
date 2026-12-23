@@ -7,8 +7,8 @@ use gtd_core::agents::{AgentAccess, LIBRARY_SCOPE, Permission, Registry};
 use gtd_core::offers::{self, Audience, Offer};
 use gtd_core::{
     Access::{Agent, ProjectReader},
-    Admission, AgentCommands, CaptureTask, Error, Library, List, NoteRecord, Outcome, Task,
-    TaskWrite,
+    Admission, AgentCommands, CaptureTask, Error, Library, LibraryWrite, List, Management,
+    NoteRecord, Outcome, Task, TaskWrite,
 };
 use gtd_core::{Queries, Snapshots};
 use rmcp::{
@@ -75,6 +75,9 @@ impl Server {
             let mut router = Self::reads();
             if library {
                 router.merge(Self::library_reads());
+                if edit {
+                    router.merge(Self::library_writes());
+                }
             }
             if edit {
                 router.merge(Self::writes());
@@ -295,10 +298,10 @@ fn task_read(id: &str) -> Value {
 
 fn write_result(
     mut output: Value,
-    outcome: Outcome<Result<Option<Task>, Error>>,
+    mut outcome: Outcome<Result<Option<Task>, Error>>,
     project: &str,
 ) -> Result<Value, Error> {
-    match outcome.projection {
+    match outcome.projection.take() {
         Some(Ok(Some(t))) => {
             output["next_read"] = task_read(&t.id);
             output["task"] = task(t, project == LIBRARY_SCOPE, Audience::AgentEditor);
@@ -307,6 +310,10 @@ fn write_result(
             output["next_read"] = json!({"tool":"list_tasks","arguments":{}});
         }
     }
+    admission(output, outcome)
+}
+
+fn admission<P>(mut output: Value, outcome: Outcome<P>) -> Result<Value, Error> {
     output["operation_id"] = outcome.operation_id.into();
     output["changes"] = json!(outcome.changes);
     output["status"] = match outcome.admission {
@@ -446,10 +453,13 @@ struct Acknowledge {
     mention_id: String,
 }
 
+#[path = "project_tools.rs"]
+mod project_tools;
+
 #[tool_router(router = library_reads)]
 impl Server {
     #[tool(
-        description = "List open projects and areas in this library with their IDs.",
+        description = "List open projects, completed projects with completion IDs, and areas in this library.",
         annotations(read_only_hint = true)
     )]
     async fn list_projects(&self) -> CallToolResult {
@@ -460,14 +470,17 @@ impl Server {
             let projects = db
                 .projects(Agent)?
                 .into_iter()
-                .map(|p| json!({"project_id":p.id,"name":p.name,"area_id":p.area_id}))
+                .map(|p| json!({"project_id":p.id,"name":p.name,"area_id":p.area_id,"open_tasks":p.count}))
+                .collect::<Vec<_>>();
+            let completed = db.completed_projects(Agent)?.into_iter()
+                .map(|p| json!({"project_id":p.id,"name":p.name,"area_id":p.area_id,"completion_id":p.completion_id}))
                 .collect::<Vec<_>>();
             let areas = db
                 .areas(Agent)?
                 .into_iter()
                 .map(|a| json!({"area_id":a.id,"name":a.name}))
                 .collect::<Vec<_>>();
-            Ok(json!({"projects":projects,"areas":areas}))
+            Ok(json!({"projects":projects,"completed_projects":completed,"areas":areas}))
         })
         .await
     }

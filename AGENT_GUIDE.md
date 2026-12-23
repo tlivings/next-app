@@ -9,6 +9,8 @@ If you are configuring a client, follow [MCP setup](server/README.md). If you ar
 3. For a read-only check, report one recognized task and stop. For authorized changes, read the current revision, follow the offered operation and generate a fresh UUID for each write. Retry an uncertain response with exactly the same arguments. Refresh stale state before deciding on a new operation.
 4. Read back the task and check attribution. Report pending sync separately. Append evidence for completed work, leave partial milestones open and acknowledge only mentions you addressed. Leave owner review to the owner.
 
+To organize projects, check for library scope and Edit, then read `list_projects`. Use the [project tools](server/README.md) and verify the result with another read. Use the project ID returned by `create_project` when capturing work there.
+
 Keep invitations, bearer tokens and local database files private. Return only the verification code during [invitation approval](server/README.md#invite-an-agent).
 
 ## Local agent workflow

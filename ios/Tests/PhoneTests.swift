@@ -1914,6 +1914,61 @@ final class PhoneTests: XCTestCase {
         XCTAssertEqual(see(app.buttons[label]).frame.midY, position, accuracy: 2)
     }
 
+    func testDragOrder() {
+        continueAfterFailure = false
+        app.launchArguments = ["-ordering"]
+        app.launchEnvironment = ["NEXT_FAULT":"parity"]
+        app.launch()
+        defer { app.terminate() }
+        func openTeam() {
+            tap("view-settings")
+            tap("Choose focus")
+            tap("Team")
+            waitForPush()
+        }
+        func drag(_ title: String, below target: String) {
+            let end = see(app.buttons[target]).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            let start = see(app.buttons[title]).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+            let moved = NSPredicate { _, _ in
+                self.app.buttons[title].frame.midY > self.app.buttons[target].frame.midY
+            }
+            let ready = XCTNSPredicateExpectation(predicate: moved, object: app)
+            if XCTWaiter.wait(for: [ready], timeout: 4) != .completed {
+                shot("drag-failed")
+                XCTFail("Expected \(title) below \(target)")
+            }
+        }
+        openTeam()
+        tap("view-settings")
+        tap("Filter and sort")
+        shot("task-sort")
+        tap("Updated")
+        see(app.buttons["A"])
+        drag("A", below: "B")
+        XCTAssertLessThan(see(app.buttons["B"]).frame.midY, see(app.buttons["A"]).frame.midY)
+        tap("Select")
+        tap("Select A")
+        tap("Select C")
+        drag("C", below: "D")
+        XCTAssertLessThan(see(app.buttons["D"]).frame.midY, see(app.buttons["A"]).frame.midY)
+        app.terminate()
+        app.launch()
+        openTeam()
+        let positions = ["B", "D", "A", "C"].map { see(app.buttons[$0]).frame.midY }
+        XCTAssertEqual(positions, positions.sorted())
+        shot("drag-order")
+        tap("Back")
+        waitForLibraryDirectory()
+        tap("new-project")
+        enter("Studio")
+        tap("Back")
+        waitForLibraryDirectory()
+        let studioFirst = see(app.buttons["Studio"]).frame.midY < see(app.buttons["Team"]).frame.midY
+        drag(studioFirst ? "Studio" : "Team", below: studioFirst ? "Team" : "Studio")
+        shot("drag-project")
+    }
+
     func testOrganizationAndSelection() {
         continueAfterFailure = false
         app.launchArguments = ["-parity"]

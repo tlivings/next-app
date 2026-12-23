@@ -138,26 +138,38 @@ async fn concurrent_gateway_requests_keep_their_own_grants() {
         StatusCode::UNAUTHORIZED
     );
     let mut registry = Registry::open_existing(&path).unwrap();
-    let mut enroll = |handle: &str, edit| {
-        let invite = Manage::Invite {
-            project: "p".into(),
-            handle: handle.into(),
-            edit,
+    let mut enroll = |handle: &str, edit, library: bool| {
+        let invite = if library {
+            Manage::InviteLibrary {
+                handle: handle.into(),
+                edit,
+            }
+        } else {
+            Manage::Invite {
+                project: "p".into(),
+                handle: handle.into(),
+                edit,
+            }
         };
         let issued = registry.manage_agents(&mut db, Owner, invite, 0).unwrap();
         let ticket: Value = serde_json::from_str(&issued.ticket.unwrap()).unwrap();
         let claim = registry
             .claim_invitation(&db, ticket["secret"].as_str().unwrap(), 1)
             .unwrap();
-        let approve = Manage::Approve {
-            id: issued.pending[0].id.clone(),
-            code: claim.code,
+        let id = issued.pending[0].id.clone();
+        let code = claim.code;
+        let approve = if library {
+            Manage::ApproveLibrary { id, code }
+        } else {
+            Manage::Approve { id, code }
         };
         registry.manage_agents(&mut db, Owner, approve, 2).unwrap();
         claim.token
     };
-    let reader = enroll("reader", false);
-    let writer = enroll("writer", true);
+    let reader = enroll("reader", false, false);
+    let writer = enroll("writer", true, false);
+    let observer = enroll("observer", false, true);
+    let organizer = enroll("organizer", true, true);
     let call = |token: &str, tool: &str| {
         let msg = json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
             "params":{"name":tool,"arguments":{}}});
@@ -189,6 +201,7 @@ async fn concurrent_gateway_requests_keep_their_own_grants() {
         assert!(client.last_use.as_deref().unwrap().starts_with(tool));
     }
     assignment_trial(&router, &reader, &writer, &mut registry, &mut db).await;
+    project_trial(&router, &writer, &observer, &organizer, &mut db).await;
     registry.apply(Owner, Change::SetEnabled(false)).unwrap();
     assert_eq!(
         call(&writer, "list_tasks").await.unwrap().status(),
@@ -196,6 +209,146 @@ async fn concurrent_gateway_requests_keep_their_own_grants() {
     );
     drop((registry, db));
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[cfg(test)]
+async fn project_trial(
+    router: &Router,
+    scoped: &str,
+    reader: &str,
+    editor: &str,
+    db: &mut Library,
+) {
+    use axum::body::{Body, to_bytes};
+    use gtd_core::{Access::Owner, CreateArea};
+    use serde_json::{Value, json};
+    let request = async |token: &str, method: &str, params: Value| {
+        let message = json!({"jsonrpc":"2.0","id":1,"method":method,"params":params});
+        let req = axum::http::Request::post("/agents/mcp")
+            .header("host", "localhost:8787")
+            .header("authorization", format!("Bearer {token}"))
+            .header("accept", "application/json, text/event-stream")
+            .header("content-type", "application/json")
+            .body(Body::from(message.to_string()))
+            .unwrap();
+        let response = router.clone().oneshot(req).await.unwrap();
+        let bytes = to_bytes(response.into_body(), 131072).await.unwrap();
+        serde_json::from_slice::<Value>(&bytes).unwrap()
+    };
+    let create = json!({"name":"create_project","arguments":{"operation_id":"plan","name":"Plan"}});
+    for token in [scoped, reader, editor] {
+        let list = request(token, "tools/list", json!({})).await;
+        let tools = list["result"]["tools"].as_array().unwrap();
+        for name in [
+            "create_project",
+            "rename_project",
+            "set_project_area",
+            "close_project",
+            "reopen_project",
+        ] {
+            assert_eq!(tools.iter().any(|t| t["name"] == name), token == editor);
+        }
+        let result = request(token, "tools/call", create.clone()).await;
+        if token != editor {
+            assert!(result.get("error").is_some() || result["result"]["isError"] == true);
+            assert_eq!(db.projects(Owner).unwrap().len(), 1);
+        } else {
+            assert_eq!(
+                result["result"]["structuredContent"]["status"], "accepted",
+                "{result}"
+            );
+        }
+    }
+    let replay = request(editor, "tools/call", create).await;
+    let id = &replay["result"]["structuredContent"]["project_id"];
+    assert_eq!(db.projects(Owner).unwrap().len(), 2);
+    db.create_area(
+        Owner,
+        CreateArea {
+            operation_id: "area".into(),
+            id: "work".into(),
+            name: "Work".into(),
+        },
+        9,
+    )
+    .unwrap();
+    let call = async |name: &str, arguments: Value| {
+        let body = request(
+            editor,
+            "tools/call",
+            json!({"name":name,"arguments":arguments}),
+        )
+        .await;
+        body["result"]["structuredContent"].clone()
+    };
+    assert_eq!(
+        call(
+            "rename_project",
+            json!({"project_id":id,"expected":"Old","name":"New","operation_id":"bad"})
+        )
+        .await["error"],
+        "Stale"
+    );
+    assert_eq!(
+        call(
+            "rename_project",
+            json!({"project_id":id,"expected":"Plan","name":"New","operation_id":"rename"})
+        )
+        .await["status"],
+        "accepted"
+    );
+    assert_eq!(
+        call(
+            "set_project_area",
+            json!({"project_id":id,"expected_area_id":"","area_id":"work","operation_id":"move"})
+        )
+        .await["status"],
+        "accepted"
+    );
+    assert_eq!(
+        call(
+            "close_project",
+            json!({"project_id":id,"operation_id":"close"})
+        )
+        .await["status"],
+        "accepted"
+    );
+    let list = call("list_projects", json!({})).await;
+    let closed = &list["completed_projects"][0];
+    assert_eq!(closed["project_id"], *id);
+    assert_eq!(
+        call(
+            "reopen_project",
+            json!({"project_id":id,"completion_id":closed["completion_id"],"operation_id":"reopen"})
+        )
+        .await["status"],
+        "accepted"
+    );
+    let project = db
+        .projects(Owner)
+        .unwrap()
+        .into_iter()
+        .find(|p| p.id == *id)
+        .unwrap();
+    assert_eq!(project.name, "New");
+    assert_eq!(project.area_id.as_deref(), Some("work"));
+    assert_eq!(
+        call(
+            "capture_task",
+            json!({"project_id":id,"title":"Still open","next":false,"operation_id":"open-work"})
+        )
+        .await["status"],
+        "accepted"
+    );
+    assert_eq!(
+        call(
+            "close_project",
+            json!({"project_id":id,"operation_id":"blocked"})
+        )
+        .await["error"],
+        "OpenTasks"
+    );
+    assert!(db.completed_projects(Owner).unwrap().is_empty());
 }
 
 #[cfg(test)]

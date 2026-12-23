@@ -22,7 +22,7 @@ pub(super) fn update(task_id: String, edit: Edit) -> TaskWrite {
     })
 }
 
-fn reorder(
+pub(super) fn reorder(
     view: &TaskView<'_>,
     source: MoveSource,
     anchor: &Task,
@@ -36,11 +36,7 @@ fn reorder(
         source,
         anchor: anchor.id.clone(),
         side,
-        visible: view
-            .visible()
-            .filter(|task| view.can_reorder_with(task, anchor))
-            .map(|task| task.id.clone())
-            .collect(),
+        visible: reorder::task_slots(view, anchor),
         mode,
         grouped: view.grouped(),
     }))
@@ -253,13 +249,18 @@ impl Style {
             if index > 0 {
                 projects = projects.child(divider());
             }
-            projects = projects.child(self.library_row(
+            let project_row = self.library_row(
                 format!("project-{}", project.id),
                 &project.name,
                 &FOLDER,
                 Some(project.count),
                 move |s, tx| s.open_project(Tab::All, place.clone(), tx),
-            ));
+            );
+            projects = projects.child(if !s.host.project_only && visible.len() > 1 {
+                self.reorderable(s, project_row, &project.id, &project.name, true)
+            } else {
+                project_row
+            });
             if s.arranging_projects && !s.host.project_only {
                 let mut controls = row().px(10.).gap(8.).flex_wrap();
                 for (direction, side, anchor) in [
@@ -279,16 +280,7 @@ impl Style {
                                 format!("project-order-{direction}-{key}"),
                                 &format!("Move {} {direction}", project.name),
                                 move |s, _| {
-                                    s.write(LibraryWrite::ReorderView(ReorderView {
-                                        operation_id: id(),
-                                        view: gtd_core::SortView::Projects,
-                                        source: MoveSource::One(key.clone()),
-                                        anchor: target.clone(),
-                                        side,
-                                        visible: ordered.to_vec(),
-                                        mode: gtd_core::SortMode::Custom,
-                                        grouped: false,
-                                    }))
+                                    s.write(reorder::project_order(&key, &target, side, &ordered))
                                 },
                             )
                             .size(44., 44.).center()

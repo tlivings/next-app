@@ -208,6 +208,7 @@ final class NextScene: UIResponder, UIWindowSceneDelegate, UIGestureRecognizerDe
         arguments.contains("-emptyNext") ? "EmptyNext" :
         arguments.contains("-reviewPerformance") ? "ReviewPerformance" :
         arguments.contains("-threadSeen") ? "ThreadSeen" :
+        arguments.contains("-ordering") ? "Ordering" :
         arguments.contains("-parity") ? "Parity" :
         arguments.contains("-recovery") ? "Recovery" :
         arguments.contains("-projectCopy") ? "Work" :

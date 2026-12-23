@@ -544,9 +544,7 @@ impl Library {
         command: Management,
         now: i64,
     ) -> Result<i64> {
-        if !matches!(access, Access::Owner) {
-            return Err(Error::Denied);
-        }
+        // LibraryWrite::execute checks the specific management operation and scope.
         if op.trim().is_empty() {
             return Err(Error::Invalid);
         }

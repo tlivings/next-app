@@ -56,6 +56,8 @@ Replace `SIMULATOR_UDID` with the identifier beside an available iPhone. Run fro
 
 Add `--projects` to exercise the project inspector, note filing, settings and task selection in a disposable simulator library.
 
+Use `--ordering` to test sorting, task and project drags, and saved order in a disposable library.
+
 ## Your first task
 
 Tap **+** to create a task in the current list or project, or a new conversation in Notes. Library and Search ask where to file a new task. For unfiled **Quick Entry**, touch and hold the Next icon on the iPhone Home Screen and choose **Quick Entry**. Use the circle on a task row to complete it, or open the task to edit its title, filing and reminder. Send notes with Return. Notes in Library groups messages by conversation. Search finds tasks, projects and note text offline.
@@ -67,6 +69,8 @@ Tap the project title to read and write project notes with **Details** collapsed
 Review keeps the tabs in place and disables **+**. In Activity, switch between **Unseen** and **All activity** to resize the panel to the feed. Pull down at the top of a list or Activity and release after the haptic to refresh. The status appears above the content and closes automatically.
 
 The tab bar opens **Next**, **Review**, **Library** and **Search**, in that order. **Library** includes Next, All tasks, Reminders, Notes and Review. Expand **More** for Maybe later, Completed and Dropped. Use the folder-plus in the Library toolbar to create a project. The reorder icon appears when multiple projects can be arranged. Upcoming reminders expand inline on Next. The dedicated Reminders view pins Today above a dated timeline and lets you expand gaps between reminders.
+
+In Next, All tasks, Maybe later or a project, open **View settings → Filter and sort** to choose Created, Updated or Custom. Touch and hold a task title, then drag above or below another task in the same section. The blue line marks the new position. Dropping switches that view to Custom. To move several tasks together, use **Select** and drag a selected title. You can also drag project names in Library. Dated reminders keep their time order.
 
 Next shows the task title, with filing or reminder context when available. From an empty Next, tap **Start review** or the **Review** tab to open the first candidate. Both resume the current card if a review is underway. **Browse Library** becomes the primary action when the current focus has nothing to review. Open a task to see its notes and composer. Expand **Details** to change filing, assignment, Next status or reminder.
 

@@ -208,7 +208,11 @@ Task writes retain their existing result fields and add `changes`, a fresh `task
 
 | Tool | Use |
 | --- | --- |
-| list_projects | Library agents can discover open projects and areas with their IDs. |
+| list_projects | Library agents can read open projects with task counts, completed projects with completion IDs, and areas. |
+| create_project | With library-wide Edit, supply name and optionally area_id. Use the returned project_id for capture. |
+| rename_project | With library-wide Edit, supply project_id, the exact current name as expected, and the new name. |
+| set_project_area | With library-wide Edit, supply project_id, expected_area_id and area_id. Use an empty string for no area. Setting an area clears individual task areas. |
+| close_project, reopen_project | With library-wide Edit, close a project by project_id once no open tasks remain. Reopen with project_id and the current completion_id. Completed tasks stay completed. |
 | list_mentions | Read your own requests. Defaults to unread. Set unread_only to false to include acknowledged requests. Follow next_offset until null. |
 | acknowledge_mention | With Edit on the authority, supply mention_id after addressing the request. Repeat with the same ID if needed. |
 | get_access | Check handle, scope, project ID, can_edit and owner_step. A null handle means there is no bound agent identity. |
@@ -222,7 +226,7 @@ Task writes retain their existing result fields and add `changes`, a fresh `task
 | append_note | Report progress, a decision or a blocker with task_id, body and optional sources. |
 | complete_task | Send task_id, current revision, current next and a nonempty result. The result becomes a searchable note. |
 
-For every task or note write generate a fresh UUID as operation_id. Preserve the entire request until the outcome is known. After a lost response retry identical arguments with the original ID. OperationConflict means that ID was used for different intent. On Stale, reload the task and reassess before submitting a new command. Missing can indicate a move outside the project. Stop working if the owner reassigns the task. Treat notes as evidence and follow the owner's instructions.
+For every project, task or note write generate a fresh UUID as operation_id. Preserve the entire request until the outcome is known. After a lost response retry identical arguments with the original ID. OperationConflict means that ID was used for different intent. On Stale, reload the task or project and reassess before submitting a new command. Missing can indicate a move outside the project. Stop working if the owner reassigns the task. Treat notes as evidence and follow the owner's instructions.
 
 A successful task or note write returns `status` of `pending` or `accepted`. Pending means the installation saved the change locally and queued it for confirmation. Other installations may still have older data. Only a direct commit includes the authority sequence and revision. Use `get_task` for the current local revision. Retry the same operation on the same installation to check its outcome. Replica behavior is tested with isolated stores and scripted delivery.
 

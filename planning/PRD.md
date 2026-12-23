@@ -8,6 +8,8 @@ Make it easy to capture a thought, clarify what needs doing and choose work as y
 
 **External agents.** People can ask their own agent about overlooked commitments or unclear tasks through [MCP](../server/README.md). The app provides the records and enforces permissions. The agent interprets them.
 
+An agent with Edit for the entire library can create, rename, move between existing areas, close and reopen projects. Project-scoped agents and read-only agents cannot manage projects. Only the owner manages access.
+
 ## Requirements
 
 **Mac appearance.** Settings → This device → Appearance defaults to System and follows OS changes. Light and Dark override the system across Tasks, Quick Entry and Settings until changed. Remember the choice locally across launches.

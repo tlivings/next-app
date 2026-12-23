@@ -361,6 +361,18 @@ fn entire_library_needs_explicit_approval_and_includes_unfiled_mentions() {
         AgentAccess::MissingIdentity
     );
     assert!(db.write_task(Agent, None, capture(), 4).is_err());
+    let new_project = || {
+        gtd_core::LibraryWrite::CreateProject(gtd_core::CreateProject {
+            id: "board".into(),
+            operation_id: "board-create".into(),
+            name: "Board".into(),
+            area_id: None,
+        })
+    };
+    assert_eq!(
+        db.agent_commands(None).manage_project(new_project(), 4),
+        Err(Error::Denied)
+    );
     assert_eq!(
         db.bind_agent(&registry, &scope, &key).unwrap().as_deref(),
         Some("desk")
@@ -373,6 +385,37 @@ fn entire_library_needs_explicit_approval_and_includes_unfiled_mentions() {
         registry.access(&db, "other", Some(&key)).unwrap(),
         AgentAccess::Revoked
     );
+    assert_eq!(
+        db.agent_commands(Some("board"))
+            .manage_project(new_project(), 4),
+        Err(Error::Denied)
+    );
+    db.agent_commands(None)
+        .manage_project(new_project(), 4)
+        .unwrap();
+    let defaults = gtd_core::Management::SetDefaultAssignment {
+        target: Location::Project("board".into()),
+        expected: None,
+        assignment: None,
+    };
+    assert_eq!(
+        db.manage(Agent, "defaults", defaults, 4),
+        Err(Error::Denied)
+    );
+    assert_eq!(db.projects(Owner).unwrap().len(), 1);
+    let audit =
+        rusqlite::Connection::open_with_flags(&path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .unwrap();
+    let author: String = audit
+        .query_row(
+            "SELECT handle FROM authors JOIN changes USING(operation_id)
+             WHERE operation_id='board-create' AND actor='local-agent'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(author, "desk");
+    drop(audit);
     let head = db.project_event_head(ProjectReader(&scope)).unwrap();
     db.write_task(Agent, None, capture(), 5).unwrap();
     let events = db

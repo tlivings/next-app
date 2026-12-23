@@ -5,6 +5,7 @@ mod automation;
 mod controls;
 mod library;
 mod organization;
+mod reorder;
 mod review;
 mod search;
 mod settings;
@@ -722,23 +723,28 @@ impl Style {
             hint.push_str(&format!(", {} new updates", events.len()));
         }
         let id = key.clone();
-        let mut line = row().key(format!("row-{key}")).items_center().child(leading).child(
-            button(format!("task-{key}"), &task.title, move |s, tx| {
-                tx.instant();
-                tx.blur();
-                if s.selected_ids().is_some() {
-                    s.toggle_selection(&id);
-                    return;
-                }
-                tx.animated();
-                s.detail = Some(id.clone());
-                s.error = None;
-                s.attempt = None;
-            }).grow(1.).min_w(0.).min_h(64.).py(11.).help(hint)
-                .child(col().grow(1.).min_w(0.).gap(3.)
-                    .child(self.label(&task.title, 15.5, 520., title_color).truncate())
-                    .children(metadata)),
-        );
+        let title = button(format!("task-{key}"), &task.title, move |s, tx| {
+            tx.instant();
+            tx.blur();
+            if s.selected_ids().is_some() {
+                s.toggle_selection(&id);
+                return;
+            }
+            tx.animated();
+            s.detail = Some(id.clone());
+            s.error = None;
+            s.attempt = None;
+        }).grow(1.).min_w(0.).min_h(64.).py(11.).help(hint)
+            .child(col().grow(1.).min_w(0.).gap(3.)
+                .child(self.label(&task.title, 15.5, 520., title_color).truncate())
+                .children(metadata));
+        let mut line = row().key(format!("row-{key}")).items_center().child(leading);
+        let dated = view.list == List::Next && (!task.next || task.reminder_ms.is_some_and(|at| at <= data.clock_ms));
+        line = line.child(if !dated && view.can_reorder(task) && view.view().sort_view().is_some() {
+            self.reorderable(s, title, key, &task.title, false)
+        } else {
+            title
+        });
         if s.selected_ids().is_none() && view.list != List::Next && let Some(offer) = offers.toggle_next {
             let label = format!("{} {}", if task.next { "Remove from Next:" } else { "Make Next:" }, task.title);
             let edit = offer.edit();

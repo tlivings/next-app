@@ -180,6 +180,8 @@ The owner can allow one named agent alongside project replication. The local MCP
 
 ### Actor names and attribution
 
+The [MCP project tools](../server/src/project_tools.rs) require an entire-library Edit invitation on the authority. The gateway checks the grant on every call. [AgentCommands](../core/src/interactive.rs) rejects a project scope and [LibraryWrite](../core/src/library_write.rs) checks the bound library identity and allows only creation, rename, area change, closure and reopening. These writes share owner preconditions and keep the agent as author. The [gateway test](../server/src/gateway.rs) exercises discovery, denied calls, replay, stale names and closure with unfinished work.
+
 Each agent uses a [registration or invitation](../server/README.md). The host authenticates the credential and supplies the actor for writes. A name or mention alone grants no access. Clients sharing a credential share attribution. Use a separate registration for each agent whose activity or permissions the owner needs to distinguish.
 
 On connection, call [`get_access`](../server/src/discovery.rs) to check the handle, project or library scope and edit permission. Check again after a permission change. Keep keys and bearer tokens outside source control. Verify the author of an accepted note through an independent read.

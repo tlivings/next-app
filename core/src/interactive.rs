@@ -130,6 +130,15 @@ impl Library {
 }
 
 impl AgentCommands<'_> {
+    pub fn manage_project(self, write: LibraryWrite, now: i64) -> Result<Outcome> {
+        if self.project.is_some() || !write.project_management() {
+            return Err(Error::Denied);
+        }
+        // Library invitations are verified on the active authority.
+        self.db.check_authority()?;
+        self.db.dispatch(Access::Agent, write, now)
+    }
+
     pub fn acknowledge_mention(self, id: &str) -> Result<()> {
         self.db
             .acknowledge_mention(self.project.unwrap_or(agents::LIBRARY_SCOPE), id)

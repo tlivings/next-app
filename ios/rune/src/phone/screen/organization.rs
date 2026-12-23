@@ -79,6 +79,7 @@ impl Style {
             s.set_selection(false);
         }));
         if let Some(order) = kind.sort_view() {
+            list = list.child(self.label("Touch and hold a task, then drag to set Custom order.", 14., 450., self.t.text_secondary).wrap());
             for (name, mode) in [
                 ("Created", SortMode::Created),
                 ("Updated", SortMode::Updated),

@@ -36,6 +36,14 @@ open note hits with get_note and use its task_id, if present, to read get_task. 
 original, completion and revision. Follow next_offset on lists. Narrow searches when more is true.
 Cite task and note IDs. Explain your scope and any gaps before claiming nothing was found.
 
+## Organize projects
+With library scope, call list_projects for open projects, completed projects and areas.
+Library editors can create_project with a name and optional area_id, then use the returned
+project_id in capture_task. For rename_project use the exact current name as expected.
+For set_project_area use the current expected_area_id and new area_id, with empty strings
+for no area. Setting an area clears individual task areas. Only close_project when no tasks
+are open. Use the current completion_id to reopen_project. Verify with list_projects.
+
 ## Record progress
 Next is a choice about what to work on now. Reminders bring work back to attention.
 A task can stay open for months. Append a note for progress. Complete only when the user

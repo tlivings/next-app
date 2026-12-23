@@ -243,8 +243,9 @@ if __name__ == "__main__":
     suite.add_argument("--performance", action="store_true", help="benchmark a disposable long-list fixture")
     suite.add_argument("--visual", action="store_true", help="check appearance and layout on a disposable library")
     suite.add_argument("--projects", action="store_true", help="check project inspectors, notes, filing and selection")
+    suite.add_argument("--ordering", action="store_true", help="check sorting and drag ordering")
     args = parser.parse_args()
-    testing = args.test or args.detail or args.feedback or args.reminder or args.attention or args.stage7 or args.performance or args.visual or args.automation or args.projects
+    testing = args.test or args.detail or args.feedback or args.reminder or args.attention or args.stage7 or args.performance or args.visual or args.automation or args.projects or args.ordering
     if testing and not __debug__:
         parser.error("Run without -O so verification assertions are enabled")
     bundle = "org.next.iphone"
@@ -253,6 +254,8 @@ if __name__ == "__main__":
     install(args.device, bundle)
     if testing:
         name = "ReminderTests" if args.reminder else "PhoneTests"
+        if args.ordering:
+            name += "/testDragOrder"
         if args.detail:
             name += "/testTaskDetailLayout"
         if args.automation:
@@ -282,6 +285,13 @@ if __name__ == "__main__":
                 env=dict(os.environ, TEST_RUNNER_NEXT_PHONE=bundle))
             if args.test:
                 verify(args.device, bundle)
+            elif args.ordering:
+                data = Path(simctl("get_app_container", args.device, bundle, "data"))
+                path = data / "Library/Application Support/Ordering/tasks.db"
+                with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+                    assert db.execute("SELECT mode FROM sort_preferences").fetchall() == [('"Custom"',)]
+                    assert db.execute("SELECT title FROM task_slots JOIN tasks USING(id) ORDER BY project_rank DESC").fetchall() == [("B",), ("D",), ("A",), ("C",)]
+                    assert db.execute("SELECT count(*) FROM changes WHERE kind='ReorderView'").fetchone() == (3,)
             elif args.projects:
                 data = Path(simctl("get_app_container", args.device, bundle, "data"))
                 verify_projects(data / "Library/Application Support")
